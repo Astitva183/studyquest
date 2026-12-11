@@ -30,6 +30,15 @@ export const config = {
     /** Max characters of notes sent to the model. */
     maxNotesChars: Number(env.AI_MAX_NOTES_CHARS ?? 24000),
   },
+  /** Free picture lookup for flashcards (Wikimedia Commons needs no key). Off in tests. */
+  images: {
+    enabled: env.IMAGE_LOOKUP ? env.IMAGE_LOOKUP !== "off" : !isTest,
+    unsplashKey: env.UNSPLASH_ACCESS_KEY || undefined,
+    pexelsKey: env.PEXELS_API_KEY || undefined,
+    /** Wikimedia asks API clients to identify themselves; add a contact URL or email here if you deploy. */
+    userAgent: env.IMAGE_USER_AGENT || "StudyQuest/1.0 (educational study app)",
+    timeoutMs: Number(env.IMAGE_TIMEOUT_MS ?? 3500),
+  },
 };
 
 if (config.isProd && config.jwtSecret === "dev-only-secret-change-me") {

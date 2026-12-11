@@ -61,7 +61,26 @@ export const cards = pgTable("cards", {
   cue: text("cue").notNull().default("📜"),
   tough: boolean("tough").notNull().default(false),
   seenAt: timestamp("seen_at", { withTimezone: true }),
+  /** Picture cue planned by the AI: look up a "diagram" or "photo" with `visualQuery`, or draw it ("svg"). */
+  visualType: text("visual_type").$type<"diagram" | "photo" | "svg">(),
+  visualQuery: text("visual_query"),
+  /** AI-drawn diagram, already sanitized. Shown as an <img>, never inlined. */
+  svg: text("svg"),
+  /** The picture found for `visualQuery` (Wikimedia Commons, Unsplash or Pexels), with its credit. */
+  image: jsonb("image").$type<CardImage>(),
+  /** When the lookup ran; null = not tried yet. */
+  imageCheckedAt: timestamp("image_checked_at", { withTimezone: true }),
 }, (t) => [index("cards_topic_idx").on(t.topicId)]);
+
+export type CardImage = {
+  url: string;
+  source: "wikimedia" | "unsplash" | "pexels";
+  /** Page to credit/link to (file page or photographer page). */
+  link: string;
+  title?: string;
+  author?: string;
+  license?: string;
+};
 
 export const questions = pgTable("questions", {
   id: serial("id").primaryKey(),

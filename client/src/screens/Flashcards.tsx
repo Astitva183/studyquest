@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import { useCards, useRefreshProgress } from "../api/hooks";
 import type { Card, CardsResponse } from "../api/types";
+import { CardPicture, PictureCredit, usePreloadPictures } from "../components/CardPicture";
 import { Quill } from "../components/Quill";
 import { clickPoint, useStartBattle } from "../lib/useStartBattle";
 import { sfx } from "../lib/sfx";
@@ -26,6 +27,7 @@ export function Flashcards() {
   const cards = data?.cards ?? [];
   const card = cards[i];
   const finished = i >= cards.length && cards.length > 0;
+  usePreloadPictures(cards, i + 1);
 
   const go = useCallback((delta: number) => {
     setDir(delta);
@@ -116,8 +118,8 @@ export function Flashcards() {
                 animate={{ rotateY: flipped ? 180 : 0 }} transition={{ type: "spring", stiffness: 220, damping: 22 }}
                 aria-label={flipped ? `Answer: ${card.back}. Press to see the front again.` : `${card.front}. Press to reveal the answer.`}>
                 <Face>
-                  <span className="text-6xl sm:text-7xl" aria-hidden>{card.cue}</span>
-                  <p className="mt-5 max-w-lg text-balance font-serif text-3xl font-semibold leading-tight text-ink sm:text-4xl">{card.front}</p>
+                  <CardPicture card={card} />
+                  <p className={`max-w-lg text-balance font-serif font-semibold leading-tight text-ink ${card.visual ? "mt-4 text-2xl sm:text-3xl" : "mt-5 text-3xl sm:text-4xl"}`}>{card.front}</p>
                   <p className="absolute bottom-5 font-serif text-sm italic text-ink-soft">Tap or press space to turn the card over</p>
                 </Face>
                 <Face back>
@@ -126,7 +128,7 @@ export function Flashcards() {
                 </Face>
               </motion.button>
               {card.tough && (
-                <motion.div className="pointer-events-none absolute -right-3 -top-4 rotate-12 rounded bg-wax px-3 py-1 font-display text-sm font-black text-vellum-light shadow-md"
+                <motion.div className="pointer-events-none absolute -right-3 -top-4 rotate-12 rounded bg-wax px-3 py-1 font-display text-sm font-black text-moon-light shadow-md"
                   initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 500, damping: 15 }}>
                   Tough
                 </motion.div>
@@ -159,11 +161,12 @@ export function Flashcards() {
         )}
       </div>
 
+      {!finished && <div className="mt-6"><PictureCredit card={card} /></div>}
       {!finished && (
-        <div className="mt-8 flex items-center justify-center gap-3">
+        <div className="mt-3 flex items-center justify-center gap-3">
           <button className="btn-ghost text-lg" onClick={() => go(-1)} disabled={i === 0} aria-label="Previous card">←</button>
           <button className="btn-ink" onClick={() => void flip()}>Turn over</button>
-          <button className={`btn-ink ${card?.tough ? "btn-wax" : "bg-ink-soft!"}`} onClick={() => void toggleTough()} aria-pressed={card?.tough}>
+          <button className={`btn-ink ${card?.tough ? "btn-wax" : "btn-muted"}`} onClick={() => void toggleTough()} aria-pressed={card?.tough}>
             {card?.tough ? "Marked tough" : "Mark as tough"}
           </button>
           <button className="btn-ghost text-lg" onClick={() => go(1)} aria-label="Next card">→</button>

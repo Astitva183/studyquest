@@ -27,7 +27,11 @@ export type Today = {
   dailyStreak: number;
 };
 
-export type Card = { id: number; topicId: number; front: string; back: string; cue: string; tough: boolean; seenAt: string | null };
+/** A card's picture cue: a real picture found for it (with its credit), or a simple diagram drawn by the AI. */
+export type CardVisual =
+  | { kind: "image"; url: string; source: "wikimedia" | "unsplash" | "pexels"; link: string; title?: string; author?: string; license?: string }
+  | { kind: "svg"; svg: string };
+export type Card = { id: number; topicId: number; front: string; back: string; cue: string; tough: boolean; seenAt: string | null; visual: CardVisual | null };
 export type CardsResponse = { topic: { id: number; name: string; summary: string; state: NodeState }; cards: Card[] };
 
 export type Hint = { tier: number; text: string };

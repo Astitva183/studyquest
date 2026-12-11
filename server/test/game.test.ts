@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type TestAgent from "supertest/lib/agent";
+import { config } from "../src/config";
 import { getDb } from "../src/db/client";
 import { questions } from "../src/db/schema";
 import { clock, toDay } from "../src/lib/clock";
@@ -97,6 +98,42 @@ describe("flashcards", () => {
     expect((await a.post(`/api/cards/${c.id}/seen`)).body.xpGained).toBe(0);
     expect((await a.post(`/api/cards/${c.id}/tough`).send({ tough: true })).body.card.tough).toBe(true);
     expect((await a.get(`/api/topics/${second.id}/cards`)).status).toBe(409);
+  });
+
+  it("cards carry picture cues: AI drawings now, found pictures once and then from the database", async () => {
+    const { a, map } = await newPlayerWithQuest();
+    const topicId = map.worlds[0].topics[0].id;
+
+    // Lookup is off in tests by default: only the hand-drawn demo diagram shows, raw fields stay private.
+    const off = (await a.get(`/api/topics/${topicId}/cards`)).body.cards;
+    const turgor = off.find((c: { front: string }) => c.front === "Turgor pressure");
+    expect(turgor.visual.kind).toBe("svg");
+    expect(turgor.visual.svg).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/);
+    expect(off.find((c: { front: string }) => c.front === "Cell wall").visual).toBeNull();
+    expect(turgor).not.toHaveProperty("visualQuery");
+
+    // With lookup on, each card without a drawing is searched once; the result is saved.
+    config.images.enabled = true;
+    const fetchMock = vi.fn(async (url: string) => new Response(JSON.stringify({
+      query: { pages: [{ index: 1, title: `File:${new URL(url).searchParams.get("gsrsearch")}-en.svg`,
+        imageinfo: [{ mime: "image/svg+xml", url: "https://upload.example/full.svg", thumburl: "https://upload.example/thumb.png",
+          descriptionurl: "https://commons.example/file", extmetadata: { Artist: { value: '<a href="x">Kelvin</a>' }, LicenseShortName: { value: "CC BY-SA 4.0" } } }] }] },
+    })));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const on = (await a.get(`/api/topics/${topicId}/cards`)).body.cards;
+      const wall = on.find((c: { front: string }) => c.front === "Cell wall");
+      expect(wall.visual).toMatchObject({ kind: "image", source: "wikimedia", url: "https://upload.example/thumb.png", author: "Kelvin", license: "CC BY-SA 4.0" });
+      expect(on.find((c: { front: string }) => c.front === "Turgor pressure").visual.kind).toBe("svg"); // drawing kept
+      expect(fetchMock).toHaveBeenCalledTimes(3); // 4 cards, one already drawn
+      await a.get(`/api/topics/${topicId}/cards`);
+      expect(fetchMock).toHaveBeenCalledTimes(3); // cached
+      // the picture survives the other card endpoints
+      expect((await a.post(`/api/cards/${wall.id}/seen`)).body.card.visual.kind).toBe("image");
+    } finally {
+      config.images.enabled = false;
+      vi.unstubAllGlobals();
+    }
   });
 
   it("another player can't touch my cards", async () => {

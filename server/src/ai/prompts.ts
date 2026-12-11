@@ -15,10 +15,17 @@ const WireQuestion = z.object({
   difficulty: z.number().int().describe("1 = recall, 2 = understanding, 3 = application"),
   explanation: z.string().describe("Why the answer is right, one or two sentences"),
 });
+const WireVisual = z.object({
+  type: z.enum(["diagram", "photo", "svg"]).describe(
+    "diagram = a real labeled diagram looked up on Wikimedia Commons; photo = a real-world photo; svg = you draw a simple diagram yourself in `svg`"),
+  query: z.string().describe("2-5 word English image search phrase naming the concept, e.g. 'mitochondria diagram' or 'Great Wall of China'"),
+  svg: z.string().describe("Only when type is svg: a minimal inline SVG following the system rules. Otherwise an empty string."),
+});
 const WireCard = z.object({
   front: z.string().describe("A key term or short prompt"),
   back: z.string().describe("Its definition or answer, one sentence"),
   cue: z.string().describe("ONE emoji that works as a visual memory cue"),
+  visual: WireVisual.describe("The picture shown on the card to pair the concept with a visual cue"),
 });
 const WireTopic = z.object({
   name: z.string().describe("A fantasy-map place name that hints at the concept, e.g. 'Membrane Woods'"),
@@ -43,7 +50,12 @@ Rules:
 - Questions must be answerable from the material (or standard knowledge of the subject if only a subject is given), factually correct, and test understanding, not trivia about the wording of the notes.
 - Exactly 4 options per question, all plausible, one clearly correct. Vary which position holds the correct answer.
 - World and topic names are evocative fantasy place names that hint at the concept; the topic summary says plainly what it covers.
-- Use the student's language and level. Keep text short: it is shown on game cards.`;
+- Use the student's language and level. Keep text short: it is shown on game cards.
+
+Picture cues (each card's "visual"): pair every concept with a picture that helps it stick.
+- type "diagram" for structures, processes and labeled science; "photo" for real places, people, objects, artworks and events; "svg" only for a simple idea you can draw clearly yourself (a cycle, a timeline, a graph's shape, a process with arrows). Use "svg" for at most one card in four.
+- query: always fill it, even for svg (it is the fallback). Name the concept itself in English; add "diagram" for diagrams.
+- svg: "" unless type is "svg". Then: one <svg> root with xmlns="http://www.w3.org/2000/svg" and viewBox="0 0 240 160", under 2500 characters, only rect, circle, ellipse, line, polyline, polygon, path, text and g elements. Strokes #1E2340; fills from #E2B340, #3E8E7E, #9E2B25, #8FB0BE, #F1E4C2; short labels with font-family="sans-serif" and font-size 11 or more. No scripts, style elements, links, images, foreignObject or animation.`;
 
 export function questUser(input: QuestInput) {
   return input.notes
