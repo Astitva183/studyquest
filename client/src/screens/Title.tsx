@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
@@ -51,6 +52,7 @@ export function Title() {
 
   return (
     <div className="vellum relative min-h-full overflow-hidden">
+      <div className="absolute right-5 top-5 z-20"><ThemeToggle /></div>
       <div className="mx-auto grid min-h-dvh max-w-7xl items-center gap-10 px-5 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-8">
         <div className="relative z-10 max-w-xl">
           <motion.h1 className="font-display text-[clamp(3rem,8vw,6.2rem)] font-black leading-none text-ink"

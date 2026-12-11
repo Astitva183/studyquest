@@ -23,8 +23,8 @@ export function Battle() {
   const q = useQuery({ queryKey: ["battle", id], queryFn: () => api.get<B>(`/battles/${id}`), staleTime: Infinity, gcTime: 0 });
   if (q.error) {
     return (
-      <div className="night-sky grid min-h-full place-items-center p-6 text-center text-vellum">
-        <div><p className="font-serif text-xl">{q.error instanceof ApiError ? q.error.message : "Couldn't load this battle."}</p><Link to="/map" className="btn-ink mt-5 bg-vellum! text-ink!">Back to the map</Link></div>
+      <div className="night-sky grid min-h-full place-items-center p-6 text-center text-moon">
+        <div><p className="font-serif text-xl">{q.error instanceof ApiError ? q.error.message : "Couldn't load this battle."}</p><Link to="/map" className="btn-ink mt-5 bg-moon! text-night!">Back to the map</Link></div>
       </div>
     );
   }
@@ -153,15 +153,15 @@ function Stage({ initial }: { initial: B }) {
   const hpPct = (battle.hp / battle.maxHp) * 100;
 
   return (
-    <motion.div className="relative mx-auto flex min-h-full max-w-5xl flex-col px-4 pb-10 pt-4 text-vellum sm:px-6" animate={stageCtl}>
+    <motion.div className="relative mx-auto flex min-h-full max-w-5xl flex-col px-4 pb-10 pt-4 text-moon sm:px-6" animate={stageCtl}>
       {/* top bar */}
       <div className="flex items-center gap-3">
-        <button className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-serif font-semibold text-vellum/80 transition hover:bg-white/5 hover:text-vellum" onClick={retreat}>
+        <button className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-serif font-semibold text-moon/80 transition hover:bg-white/5 hover:text-moon" onClick={retreat}>
           <GiExitDoor size={20} aria-hidden /> Retreat
         </button>
-        <p className="hidden font-serif italic text-vellum/70 sm:block">{KIND_LABEL[battle.kind]}</p>
+        <p className="hidden font-serif italic text-moon/70 sm:block">{KIND_LABEL[battle.kind]}</p>
         <div className="ml-auto flex items-center gap-3">
-          <span className="pixel text-sm text-vellum/70">{battle.remaining} left</span>
+          <span className="pixel text-sm text-moon/70">{battle.remaining} left</span>
           <LevelMedallion level={battle.player.level} size={34} />
           <div className="w-28 sm:w-40">
             <p className="pixel text-right text-[11px] text-mint/90"><CountUp value={battle.player.into} />/{battle.player.needed} XP</p>
@@ -181,17 +181,17 @@ function Stage({ initial }: { initial: B }) {
               <motion.div key={f.id} className="pointer-events-none absolute left-1/2 top-1/3 z-10 -translate-x-1/2"
                 initial={{ y: 0, opacity: 1, scale: 0.5 }} animate={{ y: -110, opacity: [1, 1, 0], scale: f.crit ? 1.5 : 1.15 }}
                 transition={{ duration: 1.1, ease: "easeOut" }} onAnimationComplete={() => setFx((x) => x.filter((y) => y.id !== f.id))}>
-                <span className={`pixel whitespace-nowrap text-4xl ${f.crit ? "text-gilt glow-gilt" : "text-vellum-light glow-mint"}`}>−{f.dmg}</span>
+                <span className={`pixel whitespace-nowrap text-4xl ${f.crit ? "text-gilt glow-gilt" : "text-moon-light glow-mint"}`}>−{f.dmg}</span>
                 {f.crit && <span className="pixel mt-1 block text-center text-sm text-gilt">Combo hit!</span>}
               </motion.div>
             ))}
           </AnimatePresence>
           {fx.map((f) => <Burst key={f.id} color={f.crit ? "#E2B340" : "#7CF5C8"} count={f.crit ? 28 : 16} spread={f.crit ? 180 : 120} />)}
         </div>
-        <h1 className="mt-2 text-center font-display text-3xl font-black text-vellum-light sm:text-4xl">{bossName}</h1>
+        <h1 className="mt-2 text-center font-display text-3xl font-black text-moon-light sm:text-4xl">{bossName}</h1>
         <div className="mt-3 w-full max-w-md">
           <div className="relative h-4 overflow-hidden rounded-sm bg-night-3 ring-1 ring-wax-bright/50" role="progressbar" aria-label="Boss health" aria-valuemin={0} aria-valuemax={battle.maxHp} aria-valuenow={battle.hp}>
-            <motion.div className="absolute inset-y-0 left-0 bg-vellum/70" animate={{ width: `${(ghostHp / battle.maxHp) * 100}%` }} transition={{ duration: 0.5 }} />
+            <motion.div className="absolute inset-y-0 left-0 bg-moon/70" animate={{ width: `${(ghostHp / battle.maxHp) * 100}%` }} transition={{ duration: 0.5 }} />
             <motion.div className="absolute inset-y-0 left-0 bg-gradient-to-r from-wax to-wax-bright shadow-[0_0_14px_rgba(200,70,59,0.9)]" animate={{ width: `${hpPct}%` }} transition={{ type: "spring", stiffness: 200, damping: 24 }} />
             <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_9px,rgba(14,18,48,0.45)_9px_10px)]" />
           </div>
@@ -229,7 +229,7 @@ function Stage({ initial }: { initial: B }) {
                     disabled={revealed || busy} onClick={() => void answer(i)}
                     initial={{ opacity: 0, y: 14 }} animate={isWrong ? { opacity: 1, y: 0, x: [0, -8, 7, -4, 0] } : { opacity: 1, y: 0 }}
                     transition={{ delay: revealed ? 0 : 0.06 * i }} aria-keyshortcuts={`${i + 1}`}>
-                    <span className={`pixel grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm ring-1 ${isRight ? "bg-mint text-night ring-mint" : isWrong ? "bg-wax-bright text-vellum-light ring-wax-bright" : "text-mint ring-mint/50"}`}>
+                    <span className={`pixel grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm ring-1 ${isRight ? "bg-mint text-night ring-mint" : isWrong ? "bg-wax-bright text-moon-light ring-wax-bright" : "text-mint ring-mint/50"}`}>
                       {isRight ? <GiCheckMark size={18} /> : LETTERS[i]}
                     </span>
                     <span className="font-serif text-[1.1rem] leading-snug">{opt}</span>
@@ -245,8 +245,8 @@ function Stage({ initial }: { initial: B }) {
                     <p className={`font-serif text-xl font-bold ${result.correct ? "text-mint glow-mint" : "text-wax-bright"}`}>
                       {result.correct ? `Hit! +${result.xpGained} XP` : "Missed. It'll come back at the end of the fight."}
                     </p>
-                    {result.correct && result.hinted && <p className="font-serif text-sm italic text-vellum/70">You used a hint, so your combo held instead of growing.</p>}
-                    {result.explanation && <p className="mt-1 font-serif text-[1.05rem] leading-snug text-vellum/90">{result.explanation}</p>}
+                    {result.correct && result.hinted && <p className="font-serif text-sm italic text-moon/70">You used a hint, so your combo held instead of growing.</p>}
+                    {result.explanation && <p className="mt-1 font-serif text-[1.05rem] leading-snug text-moon/90">{result.explanation}</p>}
                   </div>
                   <button className="btn-ink shrink-0 bg-mint! text-night! shadow-[0_0_20px_rgba(124,245,200,0.5)]!" onClick={next} autoFocus>
                     {result.battle.status === "active" ? "Next question" : "See how it went"}
@@ -255,7 +255,7 @@ function Stage({ initial }: { initial: B }) {
               )}
             </AnimatePresence>
             {!revealed && (
-              <p className="mt-4 hidden font-serif text-sm italic text-vellum/50 sm:block">Press 1–4 to answer, H for the co-pilot.</p>
+              <p className="mt-4 hidden font-serif text-sm italic text-moon/50 sm:block">Press 1–4 to answer, H for the co-pilot.</p>
             )}
           </div>
 
@@ -297,7 +297,7 @@ function BossSigil({ Icon, weak, defeated }: { Icon: React.ComponentType<{ size?
         </g>
       </svg>
       <motion.div animate={{ y: [0, -6, 0] }} transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}>
-        <Icon size={92} className={`relative drop-shadow-[0_0_18px_rgba(200,70,59,0.8)] ${weak ? "text-arcane" : "text-vellum-light"}`} />
+        <Icon size={92} className={`relative drop-shadow-[0_0_18px_rgba(200,70,59,0.8)] ${weak ? "text-arcane" : "text-moon-light"}`} />
       </motion.div>
     </motion.div>
   );
@@ -307,7 +307,7 @@ function ComboMeter({ combo }: { combo: number }) {
   const mult = Math.min(2, 1 + combo * 0.1);
   return (
     <AnimatePresence mode="popLayout">
-      <motion.span key={combo} className={`flex items-center gap-1 ${combo >= 5 ? "text-gilt glow-gilt" : combo > 0 ? "text-mint glow-mint" : "text-vellum/50"}`}
+      <motion.span key={combo} className={`flex items-center gap-1 ${combo >= 5 ? "text-gilt glow-gilt" : combo > 0 ? "text-mint glow-mint" : "text-moon/50"}`}
         initial={{ scale: 1.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 500, damping: 18 }}
         aria-label={`Combo ${combo}, next hit times ${mult.toFixed(1)}`}>
         {combo > 0 && <GiFlame size={14} aria-hidden />} Combo {combo} · ×{mult.toFixed(1)}
@@ -351,8 +351,8 @@ function Copilot({ battle, open, setOpen, disabled, onBattle }: { battle: B; ope
           <GiCrystalBall size={34} className="text-arcane drop-shadow-[0_0_10px_rgba(168,139,255,0.8)]" aria-hidden />
         </motion.span>
         <span className="min-w-0">
-          <span className="block font-serif font-semibold text-vellum-light">Ask the co-pilot</span>
-          <span className="block font-serif text-sm text-vellum/70">{cur.hintsLeft > 0 ? `Hint ${cur.hints.length + 1} of 3 costs ${battle.hintCost} XP` : "All 3 hints used"}</span>
+          <span className="block font-serif font-semibold text-moon-light">Ask the co-pilot</span>
+          <span className="block font-serif text-sm text-moon/70">{cur.hintsLeft > 0 ? `Hint ${cur.hints.length + 1} of 3 costs ${battle.hintCost} XP` : "All 3 hints used"}</span>
         </span>
       </button>
       <AnimatePresence initial={false}>
@@ -360,20 +360,20 @@ function Copilot({ battle, open, setOpen, disabled, onBattle }: { battle: B; ope
           <motion.div className="overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
             <div className="mt-2 space-y-3 rounded-lg border border-arcane/30 bg-night-2/80 p-4">
               {cur.hints.length === 0 && (
-                <p className="font-serif text-[15px] italic text-vellum/75">The co-pilot won't tell you the answer. It asks the questions that get you there, step by step.</p>
+                <p className="font-serif text-[15px] italic text-moon/75">The co-pilot won't tell you the answer. It asks the questions that get you there, step by step.</p>
               )}
               {cur.hints.map((h) => (
                 <div key={h.tier} className="rounded-md bg-arcane/10 p-3">
                   <p className="pixel text-[11px] text-arcane">Hint {h.tier}</p>
-                  <p className="mt-1 font-serif text-[15px] leading-snug text-vellum-light">{fresh === h.tier ? <Typewriter text={h.text} /> : h.text}</p>
+                  <p className="mt-1 font-serif text-[15px] leading-snug text-moon-light">{fresh === h.tier ? <Typewriter text={h.text} /> : h.text}</p>
                 </div>
               ))}
               {cur.hintsLeft > 0 && (
                 <>
-                  <label className="block font-serif text-sm text-vellum/75">
+                  <label className="block font-serif text-sm text-moon/75">
                     Tell it what you're thinking (optional)
                     <input value={msg} onChange={(e) => setMsg(e.target.value)} maxLength={300} disabled={disabled}
-                      className="mt-1 w-full rounded-md border border-white/15 bg-night px-3 py-2 font-serif text-vellum outline-none focus:border-arcane"
+                      className="mt-1 w-full rounded-md border border-white/15 bg-night px-3 py-2 font-serif text-moon outline-none focus:border-arcane"
                       placeholder="I think it's B because…" onKeyDown={(e) => e.key === "Enter" && !busy && canAfford && void buy()} />
                   </label>
                   <button className="btn-ink w-full bg-arcane! text-night! shadow-[0_0_18px_rgba(168,139,255,0.45)]!" onClick={buy} disabled={busy || disabled || !canAfford}>
@@ -411,7 +411,7 @@ function EndScreen({ result }: { result: AnswerResult }) {
         <motion.div className="absolute -top-12 left-1/2 -translate-x-1/2"
           initial={{ scale: 3, opacity: 0, rotate: -30 }} animate={{ scale: 1, opacity: 1, rotate: -8 }} transition={{ delay: 0.45, type: "spring", stiffness: 500, damping: 15 }}
           onAnimationStart={() => setTimeout(() => sfx.stamp(), 420)}>
-          <Seal size={104} color={won ? "#9E2B25" : "#4a4c63"}>
+          <Seal size={104} color={won ? "var(--color-wax)" : "#4a4c63"}>
             {won ? <GiTrophyCup size={44} /> : <GiExitDoor size={40} />}
           </Seal>
           {won && <Burst count={30} spread={200} color="#E2B340" />}

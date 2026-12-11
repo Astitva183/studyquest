@@ -30,10 +30,8 @@ function islandPts(cx: number, cy: number, rx: number, ry: number, seed: number,
   return pts;
 }
 
-const LAND: Record<string, string> = {
-  coast: C.sand, forest: "#C9C58C", lake: "#D2C990", mountain: "#CFC3A0", plains: "#D7CB8E",
-  swamp: "#B9BE8A", desert: "#E3C27C", castle: "#D6C39A",
-};
+const BIOMES = new Set(["forest", "lake", "mountain", "plains", "swamp", "desert", "castle"]);
+const landColor = (biome: string) => (BIOMES.has(biome) ? C.biome(biome) : C.sand);
 
 /** Lay out the whole quest map deterministically from the quest data. */
 export function layoutMap(map: QuestMap, uid: string): Layout {
@@ -109,16 +107,16 @@ export function layoutMap(map: QuestMap, uid: string): Layout {
 
   // land
   for (const isl of islands) {
-    const color = LAND[isl.world.biome] ?? C.sand;
+    const color = landColor(isl.world.biome);
     g += art.wash(isl.path, color, 0.8);
     const inner = smooth(isl.pts.map(([x, y]) => [isl.cx + (x - isl.cx) * 0.8, isl.cy + (y - isl.cy) * 0.8] as [number, number]), true);
-    g += art.wash(inner, "#C9AD72", 0.22);
+    g += art.wash(inner, C.inner, 0.22);
     g += `<path d="${isl.path}" fill="none" stroke="${C.ink}" stroke-width="2.6" stroke-linejoin="round"/>`;
   }
   // castle island
   const cPts = islandPts(castle.x, castle.y + 10, 135, 110, seed + 999, 22);
   const cPath = smooth(cPts, true);
-  g += art.wash(cPath, "#D3BF94", 0.8) + `<path d="${cPath}" fill="none" stroke="${C.ink}" stroke-width="2.6"/>`;
+  g += art.wash(cPath, C.castleLand, 0.8) + `<path d="${cPath}" fill="none" stroke="${C.ink}" stroke-width="2.6"/>`;
   for (const k of [1.07, 1.14]) {
     g += `<path d="${smooth(cPts.map(([x, y]) => [castle.x + (x - castle.x) * k, castle.y + 10 + (y - castle.y - 10) * k] as [number, number]), true)}" fill="none" stroke="${C.ink}" stroke-width="1.1" opacity="${((1.27 - k) * 2).toFixed(2)}"/>`;
   }
@@ -175,7 +173,7 @@ export function layoutMap(map: QuestMap, uid: string): Layout {
 
   return {
     islands, nodes, start, castle, trail, doneTrail,
-    staticSvg: `<defs>${defs(uid, seed % 997)}</defs><g filter="url(#${uid}-ink)">${g}</g>`,
+    staticSvg: `<defs>${defs(uid, seed % 997)}</defs><g class="map-art"><g filter="url(#${uid}-ink)">${g}</g></g>`,
     fogSvg: fog,
   };
 }

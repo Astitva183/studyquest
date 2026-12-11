@@ -2,9 +2,14 @@
  * Hand-drawn map pieces as SVG strings: ink outlines with a wobble filter and watercolor washes.
  * Ported from the pitch deck's art generator (deck/art.js) so the app and the deck share one look.
  */
+const v = (n: string) => `var(--map-${n})`;
+/** Map palette as CSS variables (defined in styles.css), so the same SVG re-colors with the theme. */
 export const C = {
-  ink: "#1E2340", paper: "#F1E4C2", sand: "#DCC48C", sage: "#7F9C6C", wax: "#9E2B25",
-  gilt: "#E2B340", sea: "#8FB0BE", stone: "#A9AEB8", dune: "#E0B66A", moss: "#6E8A5A", verdigris: "#3E8E7E",
+  ink: v("ink"), label: v("label"), paper: v("paper"), sand: v("sand"), sage: v("sage"), wax: v("wax"),
+  gilt: v("gilt"), sea: v("sea"), stone: v("stone"), dune: v("dune"), moss: v("moss"), verdigris: v("verdigris"),
+  done: v("done"), check: v("check"), weak: v("weak"), review: v("review"), locked: v("locked"),
+  inner: v("inner"), castleLand: v("castle-land"),
+  biome: (b: string) => v(b),
 };
 
 const f = (n: number) => n.toFixed(1);

@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useState } from "react";
 import { GiCastle, GiFlame, GiLaurelsTrophy, GiQuill, GiScrollUnfurled, GiSpeaker, GiSpeakerOff, GiTreasureMap } from "react-icons/gi";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
@@ -6,6 +6,7 @@ import { useMap, useMe } from "../api/hooks";
 import { daysLabel } from "../lib/util";
 import { setSoundEnabled, sfx, soundEnabled } from "../lib/sfx";
 import { Quill } from "./Quill";
+import { ThemeToggle } from "./ThemeToggle";
 import { LevelMedallion } from "./Seal";
 import { CountUp, XpBar } from "./XpBar";
 
@@ -25,12 +26,11 @@ export function Shell() {
   return (
     <div className="vellum min-h-full pb-24 md:pb-10">
       <Hud />
-      <AnimatePresence mode="wait">
-        <motion.main key={loc.pathname} className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-          <Outlet />
-        </motion.main>
-      </AnimatePresence>
+      {/* Fade each page in. (No exit fade: an exiting <Outlet> re-renders as the new route and can stall.) */}
+      <motion.main key={loc.pathname} className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6"
+        initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
+        <Outlet />
+      </motion.main>
       <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t-2 border-ink/70 bg-vellum-light/95 py-1.5 backdrop-blur md:hidden" aria-label="Main">
         {NAV.map((n) => (
           <NavLink key={n.to} to={n.to} onClick={() => sfx.tap()}
@@ -54,13 +54,13 @@ function Hud() {
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2 sm:gap-5 sm:px-6">
         <NavLink to="/log" className="flex items-center gap-2" aria-label="StudyQuest home">
           <img src="/favicon.svg" alt="" className="h-9 w-9 drop-shadow-[0_2px_2px_rgba(60,20,10,0.35)]" />
-          <span className="hidden font-display text-xl font-black text-ink lg:inline">StudyQuest</span>
+          <span className="hidden font-display text-xl font-black text-ink xl:inline">StudyQuest</span>
         </NavLink>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} onClick={() => sfx.tap()}
-              className={({ isActive }) => `relative flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[15px] font-semibold transition-colors ${isActive ? "text-wax" : "text-ink-soft hover:text-ink"}`}>
+              className={({ isActive }) => `relative flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-[15px] font-semibold transition-colors ${isActive ? "text-wax" : "text-ink-soft hover:text-ink"}`}>
               {({ isActive }) => (
                 <>
                   <n.icon size={19} aria-hidden />
@@ -76,7 +76,7 @@ function Hud() {
           {map && (
             <div className="hidden items-center gap-1.5 text-ink sm:flex" title={`Exam on ${map.exam.examDate}`}>
               <GiCastle size={22} className="text-wax" aria-hidden />
-              <span className="pixel text-sm">{daysLabel(map.exam.daysLeft)}</span>
+              <span className="pixel whitespace-nowrap text-sm">{daysLabel(map.exam.daysLeft)}</span>
             </div>
           )}
           <div className="flex items-center gap-1 text-ink" title="Daily streak: days in a row you finished your daily quests">
@@ -87,7 +87,7 @@ function Hud() {
           </div>
           <div className="flex items-center gap-2">
             <LevelMedallion level={me.level} size={40} />
-            <div className="w-28 sm:w-40">
+            <div className="w-28 sm:w-32">
               <div className="flex items-baseline justify-between text-[12px] leading-none">
                 <span className="font-semibold italic text-ink-soft">{me.rank}</span>
                 <span className="pixel text-ink"><CountUp value={me.into} />/{me.needed}</span>
@@ -95,6 +95,7 @@ function Hud() {
               <XpBar into={me.into} needed={me.needed} className="mt-1" />
             </div>
           </div>
+          <ThemeToggle />
           <button className="btn-ghost p-1.5!" onClick={() => { setSoundEnabled(!sound); setSound(!sound); if (!sound) sfx.coin(); }}
             aria-label={sound ? "Mute sound" : "Turn sound on"} aria-pressed={sound}>
             {sound ? <GiSpeaker size={22} /> : <GiSpeakerOff size={22} />}

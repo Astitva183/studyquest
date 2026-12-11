@@ -2,6 +2,7 @@ import { MotionConfig } from "motion/react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Celebrations } from "./components/Celebrations";
 import { Shell } from "./components/Shell";
+import { ThemePop } from "./components/ThemeToggle";
 import { Toasts } from "./components/Toasts";
 import { Battle } from "./screens/Battle";
 import { Flashcards } from "./screens/Flashcards";
@@ -30,6 +31,7 @@ export function App() {
       </Routes>
       <Celebrations />
       <Toasts />
+      <ThemePop />
     </MotionConfig>
   );
 }

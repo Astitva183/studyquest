@@ -41,24 +41,24 @@ export function Celebrations() {
                   initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.25 }}>
                   Level {current.level}
                 </motion.h2>
-                <motion.p className="mt-2 font-serif text-xl italic text-vellum" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45 }}>
+                <motion.p className="mt-2 font-serif text-xl italic text-moon" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45 }}>
                   You are now {/^[aeiou]/i.test(current.rank) ? "an" : "a"} {current.rank}. A new region of the map may be open.
                 </motion.p>
               </>
             ) : (
               <>
-                <motion.div className="grid h-32 w-32 place-items-center rounded-full bg-gradient-to-b from-[#f4d27a] to-gilt-deep text-ink ring-4 ring-ink shadow-[0_0_60px_rgba(226,179,64,0.6)]"
+                <motion.div className="grid h-32 w-32 place-items-center rounded-full bg-gradient-to-b from-[#f4d27a] to-gilt-deep text-ink ring-4 ring-night text-night shadow-[0_0_60px_rgba(226,179,64,0.6)]"
                   initial={{ rotateY: 180, scale: 0.3 }} animate={{ rotateY: 0, scale: 1 }} transition={{ type: "spring", stiffness: 160, damping: 12 }}>
                   {(() => { const I = TROPHY_ICONS[current.trophy.key] ?? GiTrophyCup; return <I size={64} />; })()}
                 </motion.div>
                 <motion.p className="mt-6 font-serif text-lg italic text-mint glow-mint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>Trophy earned</motion.p>
-                <motion.h2 className="mt-1 font-display text-4xl font-black text-vellum-light sm:text-5xl" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 }}>
+                <motion.h2 className="mt-1 font-display text-4xl font-black text-moon-light sm:text-5xl" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 }}>
                   {current.trophy.name}
                 </motion.h2>
-                <p className="mt-2 font-serif text-lg text-vellum/85">{current.trophy.desc}</p>
+                <p className="mt-2 font-serif text-lg text-moon/85">{current.trophy.desc}</p>
               </>
             )}
-            <motion.button className="btn-ink mt-8 bg-gilt! text-ink!" onClick={next} autoFocus initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
+            <motion.button className="btn-ink mt-8 bg-gilt! text-night!" onClick={next} autoFocus initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
               Continue
             </motion.button>
           </div>

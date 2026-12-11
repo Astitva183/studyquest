@@ -86,7 +86,7 @@ export function QuestLog() {
 
         {today.reviews.length > 0 && (
           <section className="rounded-sm border-2 border-[#5b46b8]/50 bg-[#5b46b8]/[0.07] p-6" aria-labelledby="rev-h">
-            <h2 id="rev-h" className="flex items-center gap-2 font-display text-xl font-black text-[#3f2f8f]"><GiCycle aria-hidden /> Review patrols</h2>
+            <h2 id="rev-h" className="flex items-center gap-2 font-display text-xl font-black text-patrol"><GiCycle aria-hidden /> Review patrols</h2>
             <p className="mt-1 font-serif italic text-ink-soft">Short check-ins on cleared topics, spaced 1, 3 and 7 days apart so they stick.</p>
             <ul className="mt-4 space-y-2">
               {today.reviews.map((r) => (
@@ -108,7 +108,7 @@ function Countdown({ today }: { today: Today }) {
   const d = today.exam.daysLeft;
   const { start, busy } = useStartBattle();
   return (
-    <section className="night-sky relative overflow-hidden rounded-sm p-6 text-vellum ring-2 ring-ink shadow-[0_18px_40px_-18px_rgba(14,18,48,0.8)] sm:p-8" aria-labelledby="cd-h">
+    <section className="night-sky relative overflow-hidden rounded-sm p-6 text-moon ring-2 ring-ink dark:ring-arcane/45 shadow-[0_18px_40px_-18px_rgba(14,18,48,0.8)] sm:p-8" aria-labelledby="cd-h">
       <svg viewBox="0 0 400 140" className="absolute inset-x-0 bottom-0 w-full opacity-90" aria-hidden preserveAspectRatio="xMidYMax slice">
         <path d="M0 120 Q80 95 160 110 T320 100 T400 108 V140 H0Z" fill="#171c45" />
         <g fill="#0b0e26">
@@ -119,20 +119,20 @@ function Countdown({ today }: { today: Today }) {
         <path d="M290 -2 l0 -12 l18 5 l-18 5" fill="#9E2B25" />
       </svg>
       <div className="relative">
-        <h2 id="cd-h" className="font-serif text-lg italic text-vellum/80">{today.exam.subject} exam</h2>
+        <h2 id="cd-h" className="font-serif text-lg italic text-moon/80">{today.exam.subject} exam</h2>
         <p className="mt-2 flex items-baseline gap-3">
           <span className="pixel text-7xl leading-none text-gilt glow-gilt sm:text-8xl">{Math.max(0, d)}</span>
-          <span className="font-serif text-2xl text-vellum">{d === 1 ? "day left" : d < 0 ? "days since" : "days left"}</span>
+          <span className="font-serif text-2xl text-moon">{d === 1 ? "day left" : d < 0 ? "days since" : "days left"}</span>
         </p>
         <div className="mt-6 max-w-[16rem]">
-          <div className="flex justify-between font-serif text-sm text-vellum/80"><span>Exam readiness</span><span className="pixel">{today.readiness}%</span></div>
+          <div className="flex justify-between font-serif text-sm text-moon/80"><span>Exam readiness</span><span className="pixel">{today.readiness}%</span></div>
           <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-night-3 ring-1 ring-mint/25">
             <motion.div className="h-full rounded-full bg-mint shadow-[0_0_12px_rgba(124,245,200,0.8)]" initial={{ width: 0 }} animate={{ width: `${today.readiness}%` }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }} />
           </div>
-          <p className="mt-2 font-serif text-sm italic text-vellum/70">{today.topicsLeft} topic{today.topicsLeft === 1 ? "" : "s"} left to clear</p>
+          <p className="mt-2 font-serif text-sm italic text-moon/70">{today.topicsLeft} topic{today.topicsLeft === 1 ? "" : "s"} left to clear</p>
         </div>
         <div className="mt-24 flex flex-wrap gap-3 sm:mt-16">
-          <Link to="/map" className="btn-ink bg-vellum! text-ink!">Open the map</Link>
+          <Link to="/map" className="btn-ink bg-moon! text-night!">Open the map</Link>
           {today.finalBossOpen && (
             <button className="btn-ink btn-wax" disabled={busy} onClick={(e) => start("final", undefined, clickPoint(e))}>Storm the castle</button>
           )}
@@ -146,9 +146,9 @@ function Countdown({ today }: { today: Today }) {
 function InkCheck({ done }: { done: boolean }) {
   return (
     <svg viewBox="0 0 32 32" className="h-8 w-8 shrink-0" aria-hidden>
-      <path d="M5 6 Q16 4 27 5 Q28 16 27 27 Q16 28 5 27 Q4 16 5 6Z" fill="none" stroke="#1E2340" strokeWidth="2.2" />
+      <path d="M5 6 Q16 4 27 5 Q28 16 27 27 Q16 28 5 27 Q4 16 5 6Z" fill="none" stroke="currentColor" strokeWidth="2.2" />
       {done && (
-        <motion.path d="M8 16 L14 23 L27 6" fill="none" stroke="#9E2B25" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round"
+        <motion.path d="M8 16 L14 23 L27 6" fill="none" stroke="var(--color-wax)" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round"
           initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, ease: "easeOut" }} />
       )}
     </svg>

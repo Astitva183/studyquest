@@ -66,6 +66,17 @@ export const sfx = {
     [523, 659, 784].forEach((f, i) => tone(f, 0.18, { type: "square", vol: 0.07, at: i * 0.11 }));
     [1047, 1319].forEach((f) => tone(f, 0.7, { type: "triangle", vol: 0.1, at: 0.36 }));
   }),
+  /** Night falls: a descending sparkle, then a soft low swell. */
+  themeDark: play(() => {
+    [1568, 1319, 1047, 784].forEach((f, i) => tone(f, 0.16, { type: "square", vol: 0.05, at: i * 0.055 }));
+    tone(196, 0.55, { type: "sine", vol: 0.16, at: 0.2, slide: 0.7 });
+    noise(0.35, { freq: 3200, vol: 0.06, at: 0.05, q: 0.8 });
+  }),
+  /** Day breaks: a rising pop and a bright chime. */
+  themeLight: play(() => {
+    tone(220, 0.14, { type: "sine", vol: 0.2, slide: 2.6 });
+    [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.18, { type: "triangle", vol: 0.07, at: 0.08 + i * 0.05 }));
+  }),
   levelUp: play(() => {
     [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, { type: "square", vol: 0.06, at: i * 0.08 }));
     [784, 988, 1175, 1568].forEach((f) => tone(f, 1.1, { type: "triangle", vol: 0.06, at: 0.45 }));

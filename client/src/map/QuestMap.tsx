@@ -53,8 +53,8 @@ export function QuestMap({ map, selected, onSelect }: Props) {
         </mask>
       </defs>
       <g mask={`url(#trail-mask-${uid})`}>
-        <path d={layout.trail} fill="none" stroke={C.ink} strokeWidth={4} strokeLinecap="round" className="dash-trail" opacity={0.75} />
-        {layout.doneTrail && <path d={layout.doneTrail} fill="none" stroke={C.wax} strokeWidth={5.5} strokeLinecap="round" />}
+        <path d={layout.trail} fill="none" stroke={C.ink} strokeWidth={4} strokeLinecap="round" className="dash-trail map-trail" opacity={0.75} />
+        {layout.doneTrail && <path d={layout.doneTrail} fill="none" stroke={C.done} strokeWidth={5.5} strokeLinecap="round" className="map-done" />}
       </g>
 
       <g dangerouslySetInnerHTML={{ __html: layout.fogSvg }} />
@@ -62,7 +62,7 @@ export function QuestMap({ map, selected, onSelect }: Props) {
       {/* Region names */}
       {layout.islands.map((isl) => (
         <g key={isl.world.id}>
-          <text x={isl.cx} y={isl.labelY} textAnchor="middle" fontFamily="Cinzel Decorative, serif" fontWeight={700} fontSize={28} fill={C.ink} className="ink-halo">
+          <text x={isl.cx} y={isl.labelY} textAnchor="middle" fontFamily="Cinzel Decorative, serif" fontWeight={700} fontSize={28} fill={C.label} className="ink-halo map-label">
             {isl.world.name}
           </text>
           {!isl.world.open && (
@@ -74,7 +74,7 @@ export function QuestMap({ map, selected, onSelect }: Props) {
       ))}
 
       {/* Start */}
-      <text x={layout.start.x + 50} y={layout.start.y + 46} fontFamily="Spectral, serif" fontStyle="italic" fontSize={20} fill={C.ink} className="ink-halo">Set sail</text>
+      <text x={layout.start.x + 50} y={layout.start.y + 46} fontFamily="Spectral, serif" fontStyle="italic" fontSize={20} fill={C.label} className="ink-halo">Set sail</text>
 
       {/* Exam castle: the final boss */}
       <g
@@ -88,7 +88,7 @@ export function QuestMap({ map, selected, onSelect }: Props) {
             animate={{ opacity: [0.2, 0.9, 0.2] }} transition={{ duration: 2.4, repeat: Infinity }} />
         )}
         {selected === "castle" && <circle cx={layout.castle.x} cy={layout.castle.y - 10} r={116} fill="none" stroke={C.wax} strokeWidth={3} strokeDasharray="6 8" className="spin-slow" />}
-        <text x={layout.castle.x} y={layout.castle.y + 112} textAnchor="middle" fontFamily="Cinzel Decorative, serif" fontWeight={700} fontSize={26} fill={C.ink} className="ink-halo">Exam Castle</text>
+        <text x={layout.castle.x} y={layout.castle.y + 112} textAnchor="middle" fontFamily="Cinzel Decorative, serif" fontWeight={700} fontSize={26} fill={C.label} className="ink-halo map-label">Exam Castle</text>
       </g>
 
       {/* Nodes */}
@@ -122,12 +122,12 @@ function MapNode({ node, selected, delay, onPick, labelAbove }: { node: Node; se
       <NodeSeal topic={t} x={x} y={y} />
       {t.reviewDue && !locked && (
         <g className="bob">
-          <circle cx={x + 22} cy={y - 22} r={11} fill="#A88BFF" stroke={C.ink} strokeWidth={2} />
-          <text x={x + 22} y={y - 17.5} textAnchor="middle" fontFamily="Silkscreen, monospace" fontSize={13} fill={C.ink}>!</text>
+          <circle cx={x + 22} cy={y - 22} r={11} fill={C.review} stroke={C.ink} strokeWidth={2} />
+          <text x={x + 22} y={y - 17.5} textAnchor="middle" fontFamily="Silkscreen, monospace" fontSize={13} fill="#1E2340">!</text>
         </g>
       )}
       <text x={x} y={labelAbove ? y - 38 : y + 50} textAnchor="middle" fontFamily="Spectral, serif" fontStyle="italic" fontWeight={600} fontSize={21}
-        fill={locked ? "#6b6a74" : C.ink} className="ink-halo">
+        fill={locked ? C.locked : C.label} className="ink-halo">
         {t.name}
       </text>
     </motion.g>
@@ -139,17 +139,17 @@ function NodeSeal({ topic: t, x, y }: { topic: MapTopic; x: number; y: number })
     case "cleared":
       return (
         <g>
-          <circle cx={x} cy={y} r={23} fill={C.wax} stroke={C.ink} strokeWidth={2} />
+          <circle cx={x} cy={y} r={23} fill={C.done} stroke={C.ink} strokeWidth={2} />
           <circle cx={x} cy={y} r={17} fill="none" stroke={C.gilt} strokeWidth={1.6} strokeDasharray="2 3" />
-          <path d={`M${x - 9},${y} l6,7 l12,-14`} fill="none" stroke={C.paper} strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={`M${x - 9},${y} l6,7 l12,-14`} fill="none" stroke={C.check} strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round" />
         </g>
       );
     case "weak":
       return (
         <g className="flicker">
-          <circle cx={x} cy={y} r={23} fill="#C8463B" stroke={C.ink} strokeWidth={2} />
+          <circle cx={x} cy={y} r={23} fill={C.weak} stroke={C.ink} strokeWidth={2} />
           <path d={`M${x - 4},${y - 23} l5,10 l-6,7 l7,8 l-3,10 M${x + 1},${y - 6} l10,-4`} fill="none" stroke={C.ink} strokeWidth={2} strokeLinecap="round" />
-          <motion.circle cx={x} cy={y} r={23} fill="none" stroke="#C8463B" strokeWidth={3}
+          <motion.circle cx={x} cy={y} r={23} fill="none" stroke={C.weak} strokeWidth={3}
             animate={{ r: [23, 38], opacity: [0.8, 0] }} transition={{ duration: 1.4, repeat: Infinity }} />
         </g>
       );

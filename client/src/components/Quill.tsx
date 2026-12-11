@@ -2,7 +2,7 @@ import { motion } from "motion/react";
 
 /** Loading mark: a quill drawing a looping ink line. */
 export function Quill({ label = "Loading", dark = false }: { label?: string; dark?: boolean }) {
-  const ink = dark ? "#7CF5C8" : "#1E2340";
+  const ink = dark ? "var(--color-mint)" : "var(--color-ink)";
   return (
     <div className="flex flex-col items-center gap-3 py-10" role="status" aria-live="polite">
       <svg viewBox="0 0 160 60" className="w-40" aria-hidden>

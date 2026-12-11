@@ -66,7 +66,7 @@ function Readiness({ value }: { value: number }) {
     <div className="flex items-center gap-3" title="Exam readiness: cleared topics weighted by your recent accuracy">
       <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90" aria-hidden>
         <circle cx="32" cy="32" r={r} fill="none" stroke="rgba(30,35,64,0.15)" strokeWidth="7" />
-        <motion.circle cx="32" cy="32" r={r} fill="none" stroke="#3E8E7E" strokeWidth="7" strokeLinecap="round" strokeDasharray={c}
+        <motion.circle cx="32" cy="32" r={r} fill="none" stroke="var(--color-verdigris)" strokeWidth="7" strokeLinecap="round" strokeDasharray={c}
           initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - value / 100) }} transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }} />
       </svg>
       <div>
@@ -117,7 +117,7 @@ function TopicDetails({ t, w, start, busy }: { t: MapTopic; w: MapWorld; start: 
   return (
     <>
       <div className="flex items-start gap-3">
-        <div className={`grid h-14 w-14 shrink-0 place-items-center rounded-full ring-2 ring-ink ${t.weak ? "bg-wax text-vellum-light" : locked ? "bg-ink/10 text-ink/40" : "bg-ink text-gilt"}`}>
+        <div className={`grid h-14 w-14 shrink-0 place-items-center rounded-full ring-2 ring-ink ${t.weak ? "bg-wax text-moon-light" : locked ? "bg-ink/10 text-ink/40" : "bg-night text-gilt"}`}>
           {locked ? <GiPadlock size={28} /> : <Boss size={32} />}
         </div>
         <div className="min-w-0 pr-6">
@@ -164,11 +164,11 @@ function Legend() {
   );
   return (
     <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-serif text-sm italic text-ink-soft">
-      {item(<circle r="11" fill="#E2B340" stroke="#1E2340" strokeWidth="2" />, "Ready to fight")}
-      {item(<circle r="11" fill="#9E2B25" stroke="#1E2340" strokeWidth="2" />, "Cleared")}
-      {item(<circle r="11" fill="#C8463B" stroke="#1E2340" strokeWidth="2" strokeDasharray="3 2" />, "Weak, needs redemption")}
-      {item(<circle r="8" fill="#F1E4C2" stroke="#1E2340" strokeWidth="2" />, "Locked")}
-      {item(<circle r="8" fill="#A88BFF" stroke="#1E2340" strokeWidth="2" />, "Review due")}
+      {item(<circle r="11" fill="var(--map-gilt)" stroke="var(--map-ink)" strokeWidth="2" />, "Ready to fight")}
+      {item(<circle r="11" fill="var(--map-done)" stroke="var(--map-ink)" strokeWidth="2" />, "Cleared")}
+      {item(<circle r="11" fill="var(--map-weak)" stroke="var(--map-ink)" strokeWidth="2" strokeDasharray="3 2" />, "Weak, needs redemption")}
+      {item(<circle r="8" fill="var(--map-paper)" stroke="var(--map-ink)" strokeWidth="2" />, "Locked")}
+      {item(<circle r="8" fill="var(--map-review)" stroke="var(--map-ink)" strokeWidth="2" />, "Review due")}
     </div>
   );
 }

@@ -142,11 +142,11 @@ function Forging() {
           ))}
         </svg>
         <AnimatePresence mode="wait">
-          <motion.p key={i} className="mt-4 font-serif text-2xl italic text-vellum" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+          <motion.p key={i} className="mt-4 font-serif text-2xl italic text-moon" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
             {FORGING[i]}…
           </motion.p>
         </AnimatePresence>
-        <p className="mt-2 font-serif text-vellum/60">This can take up to a minute with long notes.</p>
+        <p className="mt-2 font-serif text-moon/60">This can take up to a minute with long notes.</p>
       </div>
     </motion.div>
   );

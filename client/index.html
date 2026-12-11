@@ -3,8 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0E1230" />
+    <meta name="theme-color" content="#E6D3A3" />
     <link rel="icon" href="/favicon.svg" />
+    <script>
+      try { if (localStorage.getItem("sq.theme") === "dark") { document.documentElement.dataset.theme = "dark"; document.querySelector('meta[name="theme-color"]').content = "#060B1F"; } } catch (e) {}
+    </script>
     <title>StudyQuest</title>
   </head>
   <body>

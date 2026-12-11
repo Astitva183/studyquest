@@ -84,7 +84,7 @@ export function Hall() {
             return (
               <motion.li key={t.key} className="flex flex-col items-center text-center" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.05 * i }}>
                 <div className={`grid h-20 w-20 place-items-center rounded-full ring-2 ${t.earned
-                  ? "bg-gradient-to-b from-[#f4d27a] to-gilt-deep text-ink ring-ink shadow-[0_4px_0_#1e2340,0_10px_20px_-8px_rgba(179,131,42,0.8)]"
+                  ? "bg-gradient-to-b from-[#f4d27a] to-gilt-deep text-night ring-ink shadow-[0_4px_0_#1e2340,0_10px_20px_-8px_rgba(179,131,42,0.8)]"
                   : "bg-ink/[0.06] text-ink/25 ring-ink/20 shadow-[inset_0_2px_6px_rgba(30,35,64,0.25)]"}`}>
                   <I size={38} aria-hidden />
                 </div>
