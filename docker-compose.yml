@@ -1,0 +1,12 @@
+# Optional: a real Postgres. Then set DATABASE_URL=postgres://studyquest:studyquest@localhost:5432/studyquest
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: studyquest
+      POSTGRES_PASSWORD: studyquest
+      POSTGRES_DB: studyquest
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+volumes:
+  pgdata:

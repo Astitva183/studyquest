@@ -1,0 +1,162 @@
+@import "tailwindcss";
+@import "@fontsource/cinzel-decorative/latin-700.css";
+@import "@fontsource/cinzel-decorative/latin-900.css";
+@import "@fontsource/spectral/latin-400.css";
+@import "@fontsource/spectral/latin-400-italic.css";
+@import "@fontsource/spectral/latin-600.css";
+@import "@fontsource/spectral/latin-600-italic.css";
+@import "@fontsource/spectral/latin-800.css";
+@import "@fontsource/silkscreen/latin-400.css";
+@import "@fontsource/silkscreen/latin-700.css";
+
+/* ---------- Tokens: "illuminated RPG" ---------- */
+@theme {
+  --font-display: "Cinzel Decorative", "Spectral", serif;
+  --font-serif: "Spectral", Georgia, serif;
+  --font-pixel: "Silkscreen", ui-monospace, monospace;
+
+  --color-vellum: #e6d3a3;
+  --color-vellum-light: #f1e4c2;
+  --color-vellum-dark: #cdb47c;
+  --color-ink: #1e2340;
+  --color-ink-soft: #4a4c63;
+  --color-night: #0e1230;
+  --color-night-2: #171c45;
+  --color-night-3: #232a5e;
+  --color-verdigris: #3e8e7e;
+  --color-gilt: #e2b340;
+  --color-gilt-deep: #b3832a;
+  --color-wax: #9e2b25;
+  --color-wax-bright: #c8463b;
+  --color-mint: #7cf5c8;
+  --color-arcane: #a88bff;
+  --color-sea: #8fb0be;
+  --color-sage: #7f9c6c;
+
+  --ease-ink: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Base ---------- */
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-serif);
+  color: var(--color-ink);
+  background: var(--color-night);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern", "liga", "onum";
+}
+::selection { background: var(--color-gilt); color: var(--color-ink); }
+
+:focus-visible {
+  outline: 3px solid var(--color-gilt);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@layer components {
+/* ---------- Surfaces ---------- */
+/* Aged vellum: grain + mottled stains + darker, burnt edges. All procedural, no image files. */
+.vellum {
+  background-color: var(--color-vellum);
+  background-image:
+    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(120 80 30 / 0.28) 100%),
+    radial-gradient(40% 30% at 18% 22%, rgb(170 120 50 / 0.12), transparent 70%),
+    radial-gradient(35% 28% at 82% 70%, rgb(150 100 40 / 0.10), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.1 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.vellum-card {
+  background-color: var(--color-vellum-light);
+  background-image:
+    radial-gradient(130% 110% at 50% 40%, transparent 60%, rgb(120 80 30 / 0.18) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.1 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 10px 30px -12px rgb(60 35 10 / 0.45), 0 2px 4px rgb(60 35 10 / 0.18);
+}
+/* A hand-ruled double border, like a manuscript frame. */
+.ink-frame { position: relative; }
+.ink-frame::before {
+  content: ""; position: absolute; inset: 6px; pointer-events: none;
+  border: 1.5px solid rgb(30 35 64 / 0.75);
+  box-shadow: inset 0 0 0 3px transparent, inset 0 0 0 4px rgb(30 35 64 / 0.35);
+  border-radius: 2px;
+}
+
+/* The night sky behind every battle. */
+.night-sky {
+  background-color: var(--color-night);
+  background-image:
+    radial-gradient(1.2px 1.2px at 12% 18%, #fff8 50%, transparent 51%),
+    radial-gradient(1px 1px at 72% 12%, #fff7 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 38% 64%, #fff6 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 48%, #fff8 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 22% 82%, #fff5 50%, transparent 51%),
+    radial-gradient(1px 1px at 58% 32%, #fff6 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 92% 86%, #fff5 50%, transparent 51%),
+    radial-gradient(70% 55% at 50% 30%, rgb(120 90 255 / 0.18), transparent 70%),
+    radial-gradient(60% 50% at 50% 110%, rgb(124 245 200 / 0.10), transparent 70%);
+  background-size: 340px 340px, 420px 420px, 380px 380px, 300px 300px, 460px 460px, 520px 520px, 600px 600px, 100% 100%, 100% 100%;
+}
+
+/* ---------- Type helpers ---------- */
+.font-display { letter-spacing: 0.01em; }
+.pixel { font-family: var(--font-pixel); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.glow-mint { text-shadow: 0 0 10px rgb(124 245 200 / 0.75), 0 0 28px rgb(124 245 200 / 0.35); }
+.glow-gilt { text-shadow: 0 0 10px rgb(226 179 64 / 0.85), 0 0 30px rgb(226 179 64 / 0.4); }
+.glow-wax { text-shadow: 0 0 10px rgb(200 70 59 / 0.9), 0 0 30px rgb(200 70 59 / 0.4); }
+.ink-halo { paint-order: stroke; stroke: var(--color-vellum); stroke-width: 5px; stroke-linejoin: round; }
+
+/* ---------- Buttons ---------- */
+/* Ink stamp button: pressed into the paper, gilt edge when active. */
+.btn-ink {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  padding: 0.7rem 1.3rem; border-radius: 6px;
+  font-family: var(--font-serif); font-weight: 600; font-size: 1.05rem;
+  color: var(--color-vellum-light); background: var(--color-ink);
+  box-shadow: 0 3px 0 #0a0d22, 0 8px 18px -8px rgb(14 18 48 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.12);
+  transition: transform 120ms var(--ease-ink), box-shadow 120ms var(--ease-ink), background 150ms;
+}
+.btn-ink:hover { background: var(--color-night-3); }
+.btn-ink:active { transform: translateY(3px); box-shadow: 0 0 0 #0a0d22, 0 2px 6px -2px rgb(14 18 48 / 0.6); }
+.btn-ink:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-wax { background: var(--color-wax); box-shadow: 0 3px 0 #5e1512, 0 8px 18px -8px rgb(94 21 18 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.15); }
+.btn-wax:hover { background: var(--color-wax-bright); }
+.btn-wax:active { box-shadow: 0 0 0 #5e1512; }
+.btn-ghost {
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 0.9rem; border-radius: 6px;
+  font-weight: 600; color: var(--color-ink); transition: background 150ms;
+}
+.btn-ghost:hover { background: rgb(30 35 64 / 0.08); }
+
+/* Neon HUD buttons for the battle stage. */
+.btn-rune {
+  position: relative; text-align: left; border-radius: 10px;
+  background: linear-gradient(180deg, rgb(35 42 94 / 0.85), rgb(23 28 69 / 0.92));
+  border: 1.5px solid rgb(124 245 200 / 0.28);
+  color: #eef3ff;
+  box-shadow: 0 0 0 0 rgb(124 245 200 / 0), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  transition: border-color 150ms, box-shadow 200ms, transform 120ms var(--ease-ink), background 200ms;
+}
+.btn-rune:not(:disabled):hover { border-color: rgb(124 245 200 / 0.8); box-shadow: 0 0 22px -4px rgb(124 245 200 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.08); transform: translateY(-2px); }
+.btn-rune:not(:disabled):active { transform: translateY(1px) scale(0.99); }
+.btn-rune:disabled { cursor: default; }
+
+}
+
+/* ---------- Bits ---------- */
+.dash-trail { stroke-dasharray: 12 10; }
+@keyframes trail-march { to { stroke-dashoffset: -44; } }
+.trail-march { animation: trail-march 2.4s linear infinite; }
+@keyframes flicker { 0%, 100% { opacity: 1 } 45% { opacity: 0.82 } 50% { opacity: 0.6 } 55% { opacity: 0.9 } }
+.flicker { animation: flicker 2.6s ease-in-out infinite; }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.spin-slow { animation: spin-slow 40s linear infinite; transform-origin: center; transform-box: fill-box; }
+.spin-rev { animation: spin-slow 60s linear infinite reverse; transform-origin: center; transform-box: fill-box; }
+@keyframes bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+.bob { animation: bob 2.2s ease-in-out infinite; transform-box: fill-box; }
+
+.scrollbar-thin { scrollbar-width: thin; scrollbar-color: rgb(30 35 64 / 0.35) transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}

@@ -1,0 +1,284 @@
+import { eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import type TestAgent from "supertest/lib/agent";
+import { getDb } from "../src/db/client";
+import { questions } from "../src/db/schema";
+import { clock, toDay } from "../src/lib/clock";
+import { leaksAnswer } from "../src/services/hints";
+import { setupApp } from "./helpers";
+
+const t = setupApp();
+const inDays = (n: number) => toDay(new Date(clock.now().getTime() + n * 86_400_000));
+
+async function correctIndex(questionId: number) {
+  const [q] = await getDb().select().from(questions).where(eq(questions.id, questionId));
+  return q.answerIndex;
+}
+
+/** Answer the current question right (or wrong). */
+async function play(a: InstanceType<typeof TestAgent>, battleId: number, right: boolean) {
+  const b = (await a.get(`/api/battles/${battleId}`)).body;
+  const ans = await correctIndex(b.current.id);
+  const choice = right ? ans : (ans + 1) % 4;
+  const r = await a.post(`/api/battles/${battleId}/answer`).send({ questionId: b.current.id, choice });
+  expect(r.status).toBe(200);
+  return r.body;
+}
+
+/** Fight until the boss falls or the questions run out. */
+async function winBattle(a: InstanceType<typeof TestAgent>, battleId: number) {
+  let last;
+  do last = await play(a, battleId, true); while (last.battle.status === "active");
+  return last;
+}
+
+async function newPlayerWithQuest(daysToExam = 6) {
+  const a = t.agent();
+  await a.post("/api/auth/guest").send({ name: "Tester" });
+  const q = await a.post("/api/quests").send({ demo: true, examDate: inDays(daysToExam) });
+  expect(q.status).toBe(201);
+  return { a, map: q.body.map };
+}
+
+describe("quest setup", () => {
+  it("no quest yet → 404 no_quest", async () => {
+    const a = t.agent();
+    await a.post("/api/auth/guest").send({});
+    const r = await a.get("/api/map");
+    expect(r.status).toBe(404);
+    expect(r.body.error.code).toBe("no_quest");
+  });
+
+  it("rejects an exam in the past", async () => {
+    const a = t.agent();
+    await a.post("/api/auth/guest").send({});
+    const r = await a.post("/api/quests").send({ demo: true, examDate: inDays(-1) });
+    expect(r.status).toBe(400);
+  });
+
+  it("demo quest builds the Cell Biology map with the right locks", async () => {
+    const { map } = await newPlayerWithQuest();
+    expect(map.exam.subject).toBe("Cell Biology");
+    expect(map.exam.daysLeft).toBe(6);
+    expect(map.worlds.map((w: { name: string }) => w.name)).toEqual(["The Cell Coast", "The Energy Highlands", "Division Peaks"]);
+    const [w0, w1] = map.worlds;
+    expect(w0.open).toBe(true);
+    expect(w0.topics.map((x: { state: string }) => x.state)).toEqual(["open", "locked", "locked"]);
+    expect(w1.open).toBe(false);
+    expect(map.finalBossOpen).toBe(false);
+    expect(map.readiness).toBe(0);
+  });
+
+  it("notes with no AI key fall back to demo content", async () => {
+    const a = t.agent();
+    await a.post("/api/auth/guest").send({});
+    const r = await a.post("/api/quests").send({ subject: "Physics", notes: "Newton's laws...", examDate: inDays(10) });
+    expect(r.status).toBe(201);
+    expect(r.body.provider).toBe("demo");
+  });
+
+  it("daily goal = ceil(topics left ÷ days left)", async () => {
+    const { a } = await newPlayerWithQuest(6);
+    const today = (await a.get("/api/today")).body;
+    expect(today.dailyQuest.goal).toBe(2); // 7 topics / 6 days
+    expect(today.dailyQuest.items.map((i: { name: string }) => i.name)).toEqual(["Cell Wall Cove", "Membrane Woods"]);
+    expect(today.dailyStreak).toBe(0);
+  });
+});
+
+describe("flashcards", () => {
+  it("+2 XP for a new card, nothing the second time, tough flag, locked topics refused", async () => {
+    const { a, map } = await newPlayerWithQuest();
+    const [first, second] = map.worlds[0].topics;
+    const list = (await a.get(`/api/topics/${first.id}/cards`)).body;
+    expect(list.cards.length).toBe(4);
+    const c = list.cards[0];
+    expect((await a.post(`/api/cards/${c.id}/seen`)).body.xpGained).toBe(2);
+    expect((await a.post(`/api/cards/${c.id}/seen`)).body.xpGained).toBe(0);
+    expect((await a.post(`/api/cards/${c.id}/tough`).send({ tough: true })).body.card.tough).toBe(true);
+    expect((await a.get(`/api/topics/${second.id}/cards`)).status).toBe(409);
+  });
+
+  it("another player can't touch my cards", async () => {
+    const { a, map } = await newPlayerWithQuest();
+    const card = (await a.get(`/api/topics/${map.worlds[0].topics[0].id}/cards`)).body.cards[0];
+    const other = t.agent();
+    await other.post("/api/auth/guest").send({});
+    await other.post("/api/quests").send({ demo: true, examDate: inDays(5) });
+    expect((await other.post(`/api/cards/${card.id}/seen`)).status).toBe(404);
+  });
+});
+
+describe("battles", () => {
+  it("XP follows the formula, wrong answers requeue, the boss falls and the next node opens", async () => {
+    const { a, map } = await newPlayerWithQuest();
+    const topic = map.worlds[0].topics[0];
+    const start = await a.post("/api/battles").send({ kind: "boss", topicId: topic.id });
+    expect(start.status).toBe(201);
+    expect(start.body.maxHp).toBeLessThanOrEqual(100);
+    expect(start.body.current.options).toHaveLength(4);
+    expect(start.body.current).not.toHaveProperty("answerIndex");
+    const id = start.body.id;
+
+    // Wrong first: no XP, combo 0, question comes back at the end.
+    const miss = await play(a, id, false);
+    expect(miss).toMatchObject({ correct: false, xpGained: 0, combo: 0, requeued: true });
+
+    // Right answers: 10 × difficulty × (1 + 0.1 × prior streak).
+    let combo = 0;
+    let last;
+    do {
+      const before = (await a.get(`/api/battles/${id}`)).body;
+      const [q] = await getDb().select().from(questions).where(eq(questions.id, before.current.id));
+      last = await play(a, id, true);
+      expect(last.xpGained).toBe(Math.round(10 * q.difficulty * Math.min(2, 1 + 0.1 * combo)));
+      expect(last.damage).toBe(last.xpGained);
+      combo += 1;
+      expect(last.combo).toBe(combo);
+    } while (last.battle.status === "active");
+
+    expect(last.battle.status).toBe("won");
+    expect(last.outcome).toMatchObject({ cleared: true, firstClear: true });
+    expect(last.trophies.map((x: { key: string }) => x.key)).toContain("first_boss");
+
+    const after = (await a.get("/api/map")).body;
+    expect(after.worlds[0].topics.map((x: { state: string }) => x.state).slice(0, 2)).toEqual(["cleared", "open"]);
+    const today = (await a.get("/api/today")).body;
+    expect(today.dailyQuest.items[0].done).toBe(true);
+    expect(today.dailyQuest.completed).toBe(false);
+  });
+
+  it("locked topics and the final boss are refused", async () => {
+    const { a, map } = await newPlayerWithQuest();
+    expect((await a.post("/api/battles").send({ kind: "boss", topicId: map.worlds[0].topics[1].id })).status).toBe(409);
+    expect((await a.post("/api/battles").send({ kind: "final" })).status).toBe(409);
+  });
+
+  it("out-of-order answers are refused; retreat ends the battle", async () => {
+    const { a, map } = await newPlayerWithQuest();
+    const b = (await a.post("/api/battles").send({ topicId: map.worlds[0].topics[0].id })).body;
+    const wrongQ = b.current.id + 9999;
+    expect((await a.post(`/api/battles/${b.id}/answer`).send({ questionId: wrongQ, choice: 0 })).status).toBe(409);
+    expect((await a.post(`/api/battles/${b.id}/retreat`)).body.status).toBe("retreated");
+    expect((await a.get("/api/battles/active")).body.battle).toBeNull();
+  });
+
+  it("finishing today's quests pays the daily bonus and starts the streak", async () => {
+    const { a, map } = await newPlayerWithQuest(6);
+    const [t0, t1] = map.worlds[0].topics;
+    await winBattle(a, (await a.post("/api/battles").send({ topicId: t0.id })).body.id);
+    const xpBefore = (await a.get("/api/auth/me")).body.player.xp;
+    const last = await winBattle(a, (await a.post("/api/battles").send({ topicId: t1.id })).body.id);
+    expect(last.daily).toMatchObject({ bonus: 50, dailyStreak: 1 });
+    const me = (await a.get("/api/auth/me")).body.player;
+    expect(me.xp).toBe(xpBefore + last.battle.xpEarned + 50);
+    expect(me.dailyStreak).toBe(1);
+  });
+});
+
+describe("hints", () => {
+  it("costs 20 XP, max 3 tiers, and a hinted correct answer holds the combo", async () => {
+    const { a, map } = await newPlayerWithQuest();
+    const [t0, t1] = map.worlds[0].topics;
+    await winBattle(a, (await a.post("/api/battles").send({ topicId: t0.id })).body.id); // earn XP
+
+    const b = (await a.post("/api/battles").send({ topicId: t1.id })).body;
+    await play(a, b.id, true);
+    await play(a, b.id, true); // combo 2
+    const xp0 = (await a.get("/api/auth/me")).body.player.xp;
+
+    const h1 = await a.post(`/api/battles/${b.id}/hint`).send({});
+    expect(h1.status).toBe(200);
+    expect(h1.body.hint).toMatchObject({ tier: 1, cost: 20, provider: "demo" });
+    expect(h1.body.xp).toBe(xp0 - 20);
+    const q = (await a.get(`/api/battles/${b.id}`)).body.current;
+    const answerText = q.options[await correctIndex(q.id)];
+    await a.post(`/api/battles/${b.id}/hint`).send({});
+    const h3 = await a.post(`/api/battles/${b.id}/hint`).send({});
+    expect(h3.body.hint.tier).toBe(3);
+    expect(h3.body.battle.current.hints).toHaveLength(3);
+    for (const h of h3.body.battle.current.hints) expect(leaksAnswer(h.text, answerText, q.prompt)).toBe(false);
+    expect((await a.post(`/api/battles/${b.id}/hint`).send({})).status).toBe(409);
+
+    const r = await play(a, b.id, true);
+    expect(r).toMatchObject({ correct: true, hinted: true, combo: 2 });
+  });
+
+  it("refused without enough XP", async () => {
+    const { a, map } = await newPlayerWithQuest();
+    const b = (await a.post("/api/battles").send({ topicId: map.worlds[0].topics[0].id })).body;
+    const r = await a.post(`/api/battles/${b.id}/hint`).send({});
+    expect(r.status).toBe(402);
+    expect(r.body.error.code).toBe("not_enough_xp");
+  });
+});
+
+describe("weak topics, redemption and reviews", () => {
+  it("<60% accuracy marks a topic weak; redemption pays 1.5× and can lift it", async () => {
+    const { a, map } = await newPlayerWithQuest();
+    const t0 = map.worlds[0].topics[0];
+    const b = (await a.post("/api/battles").send({ topicId: t0.id })).body;
+    for (let i = 0; i < 4; i++) await play(a, b.id, false);
+    await a.post(`/api/battles/${b.id}/retreat`);
+
+    let node = (await a.get("/api/map")).body.worlds[0].topics[0];
+    expect(node.state).toBe("weak");
+    expect((await a.get("/api/today")).body.redemptions[0].topicId).toBe(t0.id);
+
+    const r = (await a.post("/api/battles").send({ kind: "redemption", topicId: t0.id })).body;
+    expect(r.kind).toBe("redemption");
+    const [q] = await getDb().select().from(questions).where(eq(questions.id, r.current.id));
+    const first = await play(a, r.id, true);
+    expect(first.xpGained).toBe(Math.round(10 * q.difficulty * 1.5));
+
+    let last = first;
+    while (last.battle.status === "active") last = await play(a, r.id, true);
+    // 4 misses then ≥4 hits: lifted once accuracy over the last 10 is ≥ 60%.
+    node = (await a.get("/api/map")).body.worlds[0].topics[0];
+    if (last.battle.status === "won") expect(last.outcome.weakLifted).toBe(node.state !== "weak");
+  });
+
+  it("redemption is refused when the topic isn't weak", async () => {
+    const { a, map } = await newPlayerWithQuest();
+    expect((await a.post("/api/battles").send({ kind: "redemption", topicId: map.worlds[0].topics[0].id })).status).toBe(409);
+  });
+
+  it("a cleared topic comes back for review after 1 day", async () => {
+    const { a, map } = await newPlayerWithQuest();
+    const t0 = map.worlds[0].topics[0];
+    await winBattle(a, (await a.post("/api/battles").send({ topicId: t0.id })).body.id);
+    expect((await a.post("/api/battles").send({ kind: "review", topicId: t0.id })).status).toBe(409);
+
+    clock.travelDays(1);
+    try {
+      expect((await a.get("/api/today")).body.reviews.map((r: { topicId: number }) => r.topicId)).toContain(t0.id);
+      const rv = (await a.post("/api/battles").send({ kind: "review", topicId: t0.id })).body;
+      expect(rv.maxHp).toBeLessThanOrEqual(50);
+      const last = await winBattle(a, rv.id);
+      expect(last.outcome.reviewStage).toBe(1);
+      expect((await a.get("/api/today")).body.reviews).toHaveLength(0);
+    } finally {
+      clock.reset();
+    }
+  });
+});
+
+describe("profile & settings", () => {
+  it("profile shows totals, XP by day and trophies", async () => {
+    const { a, map } = await newPlayerWithQuest();
+    await winBattle(a, (await a.post("/api/battles").send({ topicId: map.worlds[0].topics[0].id })).body.id);
+    const p = (await a.get("/api/profile")).body;
+    expect(p.totals.answered).toBeGreaterThan(0);
+    expect(p.xpByDay).toHaveLength(14);
+    expect(p.xpByDay.at(-1).xp).toBe(p.player.xp);
+    expect(p.trophies.find((x: { key: string }) => x.key === "first_blood").earned).toBe(true);
+  });
+
+  it("only configured AI providers can be selected", async () => {
+    const { a } = await newPlayerWithQuest();
+    const list = (await a.get("/api/ai/providers")).body.providers.map((p: { name: string }) => p.name);
+    expect(list).toContain("demo");
+    expect((await a.patch("/api/settings").send({ aiProvider: "demo" })).body.player.aiProvider).toBe("demo");
+    if (!list.includes("claude")) expect((await a.patch("/api/settings").send({ aiProvider: "claude" })).status).toBe(400);
+  });
+});
