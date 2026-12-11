@@ -10,11 +10,17 @@ import { clickPoint, useStartBattle } from "../lib/useStartBattle";
 import { pct } from "../lib/util";
 
 export function QuestLog() {
-  const { data: today, error, isLoading } = useToday();
+  const { data: today, error, isLoading, refetch } = useToday();
   const { data: me } = useMe();
   const { start, busy } = useStartBattle();
 
   if (error instanceof ApiError && error.code === "no_quest") return <Navigate to="/setup" replace />;
+  if (error) return (
+    <div className="py-16 text-center">
+      <p className="font-serif text-lg text-wax">{error instanceof ApiError ? error.message : "Couldn't load your quest log."}</p>
+      <button className="btn-ink mt-4" onClick={() => void refetch()}>Try again</button>
+    </div>
+  );
   if (isLoading || !today || !me) return <Quill label="Reading the quest log" />;
 
   const dq = today.dailyQuest;
@@ -121,8 +127,8 @@ function Countdown({ today }: { today: Today }) {
       <div className="relative">
         <h2 id="cd-h" className="font-serif text-lg italic text-moon/80">{today.exam.subject} exam</h2>
         <p className="mt-2 flex items-baseline gap-3">
-          <span className="pixel text-7xl leading-none text-gilt glow-gilt sm:text-8xl">{Math.max(0, d)}</span>
-          <span className="font-serif text-2xl text-moon">{d === 1 ? "day left" : d < 0 ? "days since" : "days left"}</span>
+          <span className="pixel text-7xl leading-none text-gilt glow-gilt sm:text-8xl">{Math.abs(d)}</span>
+          <span className="font-serif text-2xl text-moon">{d === 1 ? "day left" : d === -1 ? "day since" : d < 0 ? "days since" : "days left"}</span>
         </p>
         <div className="mt-6 max-w-[16rem]">
           <div className="flex justify-between font-serif text-sm text-moon/80"><span>Exam readiness</span><span className="pixel">{today.readiness}%</span></div>

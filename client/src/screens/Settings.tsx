@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import { useLogout, useMe, useProviders } from "../api/hooks";
@@ -24,6 +24,7 @@ export function Settings() {
   const nav = useNavigate();
   const [name, setName] = useState(me?.name ?? "");
   const [claim, setClaim] = useState({ email: "", password: "" });
+  useEffect(() => { if (me?.name) setName(me.name); }, [me?.name]);
   if (!me) return null;
 
   const save = async (body: Record<string, unknown>, msg: string) => {
@@ -49,7 +50,7 @@ export function Settings() {
     }
   };
 
-  const selected = prov?.selected ?? "demo";
+  const selected = prov?.selected ?? prov?.providers.find((p) => p.name !== "demo")?.name ?? "demo";
   const field = "mt-1 w-full rounded-md border-2 border-ink/45 bg-vellum-light px-3 py-2 font-serif text-lg text-ink outline-none focus:border-ink focus:ring-2 focus:ring-gilt";
 
   return (
@@ -79,10 +80,16 @@ export function Settings() {
         )}
       </section>
 
+      <BattleSettings />
+
       <section className="vellum-card ink-frame rounded-sm p-6 sm:p-8" aria-labelledby="hero-h">
         <h2 id="hero-h" className="font-display text-2xl font-black text-ink">Your hero</h2>
-        <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void save({ name: name.trim() }, "Name saved."); }}>
-          <label className="min-w-[14rem] flex-1 font-semibold text-ink">Hero name<input className={field} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></label>
+        <form className="mt-4 flex flex-wrap items-end gap-3" onSubmit={(e) => {
+          e.preventDefault();
+          if (!name.trim()) { toast("Enter a hero name first.", "bad"); sfx.miss(); return; }
+          void save({ name: name.trim() }, "Name saved.");
+        }}>
+          <label className="min-w-[14rem] flex-1 font-semibold text-ink">Hero name<input className={field} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required /></label>
           <button className="btn-ink">Save name</button>
         </form>
         {me.isGuest && (
@@ -100,8 +107,29 @@ export function Settings() {
 
       <section className="flex flex-wrap gap-3">
         <Link to="/setup" className="btn-ink">Start a new quest</Link>
-        <button className="btn-ghost" onClick={async () => { await logout.mutateAsync(); nav("/"); }}>Log out</button>
+        <button className="btn-ghost" onClick={async () => {
+          try { await logout.mutateAsync(); nav("/"); }
+          catch (e) { toast(e instanceof ApiError ? e.message : "Couldn't log out.", "bad"); }
+        }}>Log out</button>
       </section>
     </div>
+  );
+}
+
+function BattleSettings() {
+  const calm = useGame((s) => s.calm);
+  const setCalm = useGame((s) => s.setCalm);
+  return (
+    <section className="vellum-card ink-frame rounded-sm p-6 sm:p-8" aria-labelledby="battle-h">
+      <h2 id="battle-h" className="font-display text-2xl font-black text-ink">Battles</h2>
+      <label className="mt-4 flex cursor-pointer items-start gap-4">
+        <input type="checkbox" className="mt-1.5 h-5 w-5 shrink-0 accent-[var(--color-verdigris)]" checked={calm}
+          onChange={(e) => { setCalm(e.target.checked); sfx.tap(); }} />
+        <span>
+          <span className="block font-serif text-lg font-semibold text-ink">Calm mode</span>
+          <span className="block font-serif text-ink-soft">Hide the quick-answer timer, so you can take your time on every question. Fast answers can still land a critical hit as a surprise.</span>
+        </span>
+      </label>
+    </section>
   );
 }

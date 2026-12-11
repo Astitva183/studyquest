@@ -36,9 +36,16 @@ export type CardsResponse = { topic: { id: number; name: string; summary: string
 
 export type Hint = { tier: number; text: string };
 export type Battle = {
-  id: number; kind: BattleKind; topicId: number | null; topicName: string | null;
-  status: "active" | "won" | "retreated"; hp: number; maxHp: number; combo: number; xpEarned: number; remaining: number;
-  current: null | { id: number; prompt: string; options: string[]; difficulty: number; topicId: number; hints: Hint[]; hintsLeft: number; isRetry: boolean };
+  id: number; kind: BattleKind; topicId: number | null; topicName: string | null; topicWeak?: boolean;
+  status: "active" | "won" | "retreated" | "fallen"; hp: number; maxHp: number; combo: number; xpEarned: number; remaining: number;
+  hearts: number; maxHearts: number; mana: number; maxMana: number; enraged: boolean; shield: boolean; double: boolean;
+  current: null | {
+    id: number; prompt: string; options: string[]; difficulty: number; topicId: number; hints: Hint[]; hintsLeft: number; isRetry: boolean;
+    /** Options removed by Banish. */
+    banished: number[];
+    /** Quick-answer window; msLeft is null once a hint was bought. */
+    crit: { windowMs: number; msLeft: number | null };
+  };
   player: { xp: number; level: number; into: number; needed: number; rank: string };
   hintCost: number;
 };
@@ -46,12 +53,15 @@ export type Trophy = { key: string; name: string; desc: string; earned?: boolean
 export type AnswerResult = {
   correct: boolean; answerIndex: number; explanation: string; xpGained: number; damage: number; hinted: boolean;
   combo: number; requeued: boolean;
+  crit: boolean; doubled: boolean; heartLost: boolean; shieldUsed: boolean; enragedNow: boolean; manaGained: number;
   levelUp: null | { from: number; to: number; rank: string };
   trophies: Trophy[];
   daily: null | { bonus: number; dailyStreak: number };
   outcome: null | { message: string; cleared?: boolean; firstClear?: boolean; weakLifted?: boolean; reviewStage?: number };
   battle: Battle;
 };
+export type SpellKey = "scry" | "banish" | "shield" | "double";
+export type SpellResult = { spell: SpellKey; card: Card | null; battle: Battle };
 export type HintResult = { hint: { tier: number; text: string; provider: string; cost: number }; xp: number; battle: Battle };
 
 export type Profile = {

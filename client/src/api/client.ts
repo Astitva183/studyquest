@@ -13,9 +13,16 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: Record<string, unknown> | null = null;
+  if (text) {
+    try {
+      data = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      throw new ApiError(res.status, "bad_response", res.ok ? "Unexpected response from server." : `Request failed (${res.status})`);
+    }
+  }
   if (!res.ok) {
-    const e = data?.error ?? {};
+    const e = (data?.error ?? {}) as { code?: string; message?: string };
     throw new ApiError(res.status, e.code ?? "error", e.message ?? `Request failed (${res.status})`, e);
   }
   return data as T;

@@ -15,6 +15,13 @@
       "when": 1796991679890,
       "tag": "0001_card_visuals",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796993211904,
+      "tag": "0002_battle_feel",
+      "breakpoints": true
     }
   ]
 }

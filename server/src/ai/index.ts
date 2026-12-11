@@ -34,7 +34,7 @@ export async function withAI<T>(
   const order: AIProvider[] = [];
   const wanted = preferred ?? config.ai.provider;
   const pref = wanted ? registry.get(wanted as ProviderName) : undefined;
-  if (pref) order.push(pref);
+  if (pref && (opts.allowDemo !== false || pref.name !== "demo")) order.push(pref);
   for (const p of registry.values()) if (p.name !== "demo" && !order.includes(p)) order.push(p);
   if (opts.allowDemo !== false && !order.includes(demoProvider)) order.push(demoProvider);
 

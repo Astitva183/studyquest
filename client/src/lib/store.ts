@@ -16,6 +16,9 @@ type Store = {
   /** Screen point of the node the player entered battle from (for the ink-flood transition). */
   inkOrigin: { x: number; y: number } | null;
   setInkOrigin: (p: { x: number; y: number } | null) => void;
+  /** Calm mode: hide the quick-answer timer in battle (fast answers can still crit as a surprise). */
+  calm: boolean;
+  setCalm: (on: boolean) => void;
 };
 
 let seq = 1;
@@ -32,4 +35,10 @@ export const useGame = create<Store>((set) => ({
   nextCelebration: () => set((s) => ({ celebrations: s.celebrations.slice(1) })),
   inkOrigin: null,
   setInkOrigin: (p) => set({ inkOrigin: p }),
+  calm: readCalm(),
+  setCalm: (on) => { try { localStorage.setItem("sq.calm", on ? "on" : "off"); } catch { /* private mode */ } set({ calm: on }); },
 }));
+
+function readCalm() {
+  try { return localStorage.getItem("sq.calm") === "on"; } catch { return false; }
+}

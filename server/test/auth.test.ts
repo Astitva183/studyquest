@@ -47,4 +47,12 @@ describe("auth", () => {
     expect(r.status).toBe(404);
     expect(r.body.error.code).toBe("not_found");
   });
+
+  it("rejects non-integer jwt subjects with 401", async () => {
+    const jwt = (await import("jsonwebtoken")).default;
+    const { config } = await import("../src/config");
+    const badToken = jwt.sign({ sub: "1.5" }, config.jwtSecret);
+    const r = await t.req().get("/api/auth/me").set("Authorization", `Bearer ${badToken}`);
+    expect(r.status).toBe(401);
+  });
 });

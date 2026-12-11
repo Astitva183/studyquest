@@ -45,8 +45,8 @@ export function layoutMap(map: QuestMap, uid: string): Layout {
   const islands: Island[] = worlds.map((w, i) => {
     const cx = left + slot * (i + 0.5);
     const cy = n === 1 ? 520 : i % 2 === 0 ? 590 : 400;
-    const rx = Math.min(slot * 0.5, 300);
-    const ry = Math.max(165, Math.min(rx * 0.9, 250));
+    const rx = Math.min(Math.max(slot * 0.5, 165), 300);
+    const ry = Math.max(175, Math.min(rx * 0.9, 250));
     const pts = islandPts(cx, cy, rx, ry, seed + i * 101);
     return { world: w, cx, cy, rx, ry, pts, path: smooth(pts, true), labelY: cy - ry - 26 };
   });
@@ -59,8 +59,9 @@ export function layoutMap(map: QuestMap, uid: string): Layout {
     const phase = r() * Math.PI;
     isl.world.topics.forEach((t, j) => {
       const tt = k === 1 ? 0.5 : j / (k - 1);
-      const x = isl.cx - isl.rx * 0.64 + tt * isl.rx * 1.28;
-      const y = isl.cy + (j % 2 === 0 ? 1 : -1) * isl.ry * 0.22 + Math.sin(tt * Math.PI + phase) * isl.ry * 0.12;
+      const x = isl.cx - isl.rx * 0.68 + tt * isl.rx * 1.36;
+      const stagger = k >= 5 ? 0.34 : 0.22;
+      const y = isl.cy + (j % 2 === 0 ? 1 : -1) * isl.ry * stagger + Math.sin(tt * Math.PI + phase) * isl.ry * 0.1;
       nodes.push({ topic: t, world: isl.world, x, y, index: index++ });
     });
   });
@@ -79,7 +80,11 @@ export function layoutMap(map: QuestMap, uid: string): Layout {
     pathPts.push(p);
   });
   const trail = smooth(pathPts);
-  const lastCleared = nodes.reduce((acc, nd) => (nd.topic.cleared ? nd.index : acc), -1);
+  let lastCleared = -1;
+  for (const nd of nodes) {
+    if (!nd.topic.cleared) break;
+    lastCleared = nd.index;
+  }
   const doneIdx = lastCleared < 0 ? 0 : pathPts.findIndex((p) => p[0] === nodes[lastCleared].x && p[1] === nodes[lastCleared].y);
   const doneTrail = doneIdx > 0 ? smooth(pathPts.slice(0, doneIdx + 1)) : "";
 

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { DB } from "../db/client";
-import { attempts, battles, cards, exams, questions, topics, worlds } from "../db/schema";
+import { attempts, battles, cards, exams, questions, topics, worlds, xpLedger } from "../db/schema";
 import { sanitizeSvg } from "../lib/svg";
 import type { QuestPlan } from "../ai/schemas";
 import { daysLeft, isWeak, levelFor, nodeState, readiness, recentAccuracy } from "../engine/rules";
@@ -11,7 +11,7 @@ import { getUser, type Tx } from "./player";
 /** Save an AI (or demo) quest plan as a new exam with its worlds, topics, cards and questions. */
 export async function saveQuest(db: DB, userId: number, subject: string, examDate: string, plan: QuestPlan) {
   return db.transaction(async (tx) => {
-    const [exam] = await tx.insert(exams).values({ userId, subject, examDate }).returning();
+    const [exam] = await tx.insert(exams).values({ userId, subject, examDate, createdAt: clock.now() }).returning();
     for (const [wi, w] of plan.worlds.entries()) {
       const [world] = await tx.insert(worlds).values({
         examId: exam.id, name: w.name, biome: w.biome, position: wi, unlockLevel: wi + 1,
@@ -93,13 +93,18 @@ export async function loadMap(db: Tx, userId: number, examId?: number) {
     : [];
   const qCount = new Map(counts.map((c) => [c.topicId, c.n]));
   const cCount = new Map(cardCounts.map((c) => [c.topicId, c]));
-  const level = levelFor(user.xp);
+  const [{ earnedXp }] = await db.select({
+    earnedXp: sql<number>`coalesce(sum(${xpLedger.amount}) filter (where ${xpLedger.amount} > 0), 0)::int`,
+  }).from(xpLedger).where(eq(xpLedger.userId, userId));
+  // Spending XP on hints reduces spendable XP, but should never re-lock worlds the player already unlocked.
+  const level = Math.max(levelFor(user.xp), levelFor(earnedXp));
   const now = clock.now();
 
   let prevWorldCleared = true;
   const outWorlds = ws.map((w, wi) => {
     const wTopics = ts.filter((t) => t.worldId === w.id);
-    const worldOpen = wi === 0 || level >= w.unlockLevel || prevWorldCleared;
+    const alreadyPlayed = wTopics.some((t) => !!t.clearedAt || (recent.get(t.id)?.length ?? 0) > 0);
+    const worldOpen = wi === 0 || level >= w.unlockLevel || prevWorldCleared || alreadyPlayed;
     let prevCleared = true;
     const nodes = wTopics.map((t) => {
       const results = recent.get(t.id) ?? [];
@@ -153,12 +158,19 @@ export async function findTopic(db: Tx, userId: number, topicId: number) {
 }
 
 export async function listQuests(db: Tx, userId: number) {
-  return db.select().from(exams).where(eq(exams.userId, userId)).orderBy(desc(exams.createdAt));
+  return db.select().from(exams).where(eq(exams.userId, userId)).orderBy(desc(exams.createdAt), desc(exams.id));
 }
 
 /** Ownership check for battles. */
 export async function findBattle(db: Tx, userId: number, battleId: number) {
   const [b] = await db.select().from(battles).where(and(eq(battles.id, battleId), eq(battles.userId, userId)));
+  if (!b) throw new HttpError(404, "Battle not found", "not_found");
+  return b;
+}
+
+/** Ownership check with a row lock inside a transaction so concurrent actions serialize cleanly. */
+export async function findBattleForUpdate(db: Tx, userId: number, battleId: number) {
+  const [b] = await db.select().from(battles).where(and(eq(battles.id, battleId), eq(battles.userId, userId))).for("update");
   if (!b) throw new HttpError(404, "Battle not found", "not_found");
   return b;
 }

@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
-import { useId, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef } from "react";
 import type { MapTopic, QuestMap as QM } from "../api/types";
 import { sfx } from "../lib/sfx";
 import { C } from "./art";
@@ -9,6 +9,7 @@ type Props = {
   map: QM;
   selected: number | "castle" | null;
   onSelect: (sel: number | "castle", at: { x: number; y: number }) => void;
+  preview?: boolean;
 };
 
 const STATE_LABEL: Record<string, string> = {
@@ -18,12 +19,14 @@ const STATE_LABEL: Record<string, string> = {
 /** The trail draws itself once per browser session; after that it just appears. */
 const DRAWN_KEY = "sq.trailDrawn";
 
-export function QuestMap({ map, selected, onSelect }: Props) {
+export function QuestMap({ map, selected, onSelect, preview = false }: Props) {
   const uid = useId().replace(/[^a-z0-9]/gi, "");
   const layout = useMemo(() => layoutMap(map, `m${uid}`), [map, uid]);
   const reduce = useReducedMotion();
-  const firstDraw = useRef(!sessionStorage.getItem(DRAWN_KEY) && !reduce);
-  if (firstDraw.current) sessionStorage.setItem(DRAWN_KEY, "1");
+  const firstDraw = useRef(!preview && !sessionStorage.getItem(DRAWN_KEY) && !reduce);
+  useEffect(() => {
+    if (!preview && firstDraw.current) sessionStorage.setItem(DRAWN_KEY, "1");
+  }, [preview]);
   const svgRef = useRef<SVGSVGElement>(null);
 
   // The player's banner stands on the first node that still needs work.
@@ -79,10 +82,11 @@ export function QuestMap({ map, selected, onSelect }: Props) {
       {/* Exam castle: the final boss */}
       <g
         role="button" tabIndex={0} aria-label={`Exam Castle, final boss. ${map.finalBossOpen ? "Gates open" : "Gates closed"}`}
-        onClick={(e) => pick("castle", e)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && pick("castle", e)}
-        className="cursor-pointer outline-none"
+        onClick={(e) => pick("castle", e)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), pick("castle", e))}
+        className="cursor-pointer outline-none [&:focus-visible_.focus-ring]:opacity-100"
       >
         <circle cx={layout.castle.x} cy={layout.castle.y - 10} r={110} fill="transparent" />
+        <circle className="focus-ring opacity-0" cx={layout.castle.x} cy={layout.castle.y - 10} r={108} fill="none" stroke={C.gilt} strokeWidth={4} />
         {map.finalBossOpen && (
           <motion.circle cx={layout.castle.x} cy={layout.castle.y - 10} r={100} fill="none" stroke={C.gilt} strokeWidth={4}
             animate={{ opacity: [0.2, 0.9, 0.2] }} transition={{ duration: 2.4, repeat: Infinity }} />

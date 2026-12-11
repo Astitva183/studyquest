@@ -3,6 +3,7 @@ import { TROPHIES, type TrophyKey } from "@sq/shared";
 import type { DB } from "../db/client";
 import { trophies, users, xpLedger } from "../db/schema";
 import { levelProgress } from "../engine/rules";
+import { clock } from "../lib/clock";
 import { HttpError } from "../lib/http";
 
 /** A db handle or a transaction (both expose the same query API). */
@@ -21,14 +22,15 @@ export async function grantXp(
 ) {
   const before = (await getUser(db, userId)).xp;
   if (amount === 0) return { xp: before, levelBefore: levelProgress(before).level, levelAfter: levelProgress(before).level };
-  await db.insert(xpLedger).values({ userId, amount, reason, ref });
+  const now = clock.now();
+  await db.insert(xpLedger).values({ userId, amount, reason, ref, createdAt: now });
   const [u] = await db.update(users).set({ xp: sql`${users.xp} + ${amount}` }).where(eq(users.id, userId)).returning();
   return { xp: u.xp, levelBefore: levelProgress(before).level, levelAfter: levelProgress(u.xp).level };
 }
 
 /** Award a trophy once. Returns the trophy if it is new, otherwise null. */
 export async function awardTrophy(db: Tx, userId: number, key: TrophyKey) {
-  const rows = await db.insert(trophies).values({ userId, key }).onConflictDoNothing().returning();
+  const rows = await db.insert(trophies).values({ userId, key, earnedAt: clock.now() }).onConflictDoNothing().returning();
   return rows.length ? { key, ...TROPHIES[key] } : null;
 }
 

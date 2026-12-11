@@ -47,7 +47,7 @@ export function Celebrations() {
               </>
             ) : (
               <>
-                <motion.div className="grid h-32 w-32 place-items-center rounded-full bg-gradient-to-b from-[#f4d27a] to-gilt-deep text-ink ring-4 ring-night text-night shadow-[0_0_60px_rgba(226,179,64,0.6)]"
+                <motion.div className="grid h-32 w-32 place-items-center rounded-full bg-gradient-to-b from-[#f4d27a] to-gilt-deep ring-4 ring-night text-night shadow-[0_0_60px_rgba(226,179,64,0.6)]"
                   initial={{ rotateY: 180, scale: 0.3 }} animate={{ rotateY: 0, scale: 1 }} transition={{ type: "spring", stiffness: 160, damping: 12 }}>
                   {(() => { const I = TROPHY_ICONS[current.trophy.key] ?? GiTrophyCup; return <I size={64} />; })()}
                 </motion.div>

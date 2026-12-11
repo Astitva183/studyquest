@@ -266,6 +266,8 @@ body {
 @keyframes spin-slow { to { transform: rotate(360deg); } }
 .spin-slow { animation: spin-slow 40s linear infinite; transform-origin: center; transform-box: fill-box; }
 .spin-rev { animation: spin-slow 60s linear infinite reverse; transform-origin: center; transform-box: fill-box; }
+@keyframes enrage-pulse { 0%, 100% { opacity: 0.25; transform: scale(0.97); } 50% { opacity: 1; transform: scale(1.03); } }
+.enrage-pulse { animation: enrage-pulse 0.9s ease-in-out infinite; transform-origin: center; transform-box: fill-box; filter: drop-shadow(0 0 6px #ff2850); }
 @keyframes bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
 .bob { animation: bob 2.2s ease-in-out infinite; transform-box: fill-box; }
 

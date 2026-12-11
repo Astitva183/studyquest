@@ -23,8 +23,18 @@ describe("demo content", () => {
       }
     }
   });
-  it("maskAnswer hides the answer words", () => {
+  it("maskAnswer hides the answer words without mangling substrings", () => {
     expect(maskAnswer("Cellulose is a strong polysaccharide.", "Cellulose")).toBe("____ is a strong polysaccharide.");
+    expect(maskAnswer("A plant cell wall contains cellulose.", "cell")).toBe("A plant ____ wall contains cellulose.");
+  });
+
+  it("CardSchema accepts multi-codepoint emojis and VisualSchema truncates long queries", () => {
+    const patched = structuredClone(goodPlan);
+    patched.worlds[0].topics[0].cards[0].cue = "🧑‍🤝‍🧑";
+    patched.worlds[0].topics[0].cards[0].visual = { type: "diagram", query: "a".repeat(120), svg: "" };
+    const parsed = QuestPlanSchema.parse(patched);
+    expect(parsed.worlds[0].topics[0].cards[0].cue).toBe("🧑‍🤝‍🧑");
+    expect(parsed.worlds[0].topics[0].cards[0].visual?.query).toHaveLength(100);
   });
 });
 
@@ -48,6 +58,18 @@ describe("validation and retry", () => {
 
   it("gives up after two bad answers", async () => {
     await expect(validatedQuest(async () => ({ worlds: "nope" }))).rejects.toThrow(/failed validation twice/);
+  });
+
+  it("retries once on malformed JSON (SyntaxError) before failing", async () => {
+    let calls = 0;
+    const plan = await validatedQuest(async (fb) => {
+      calls++;
+      if (calls === 1) return parseJsonText("{broken json");
+      expect(fb).toMatch(/not valid JSON/);
+      return goodPlan;
+    });
+    expect(calls).toBe(2);
+    expect(plan.worlds.length).toBeGreaterThan(0);
   });
 
   it("rejects duplicate options", () => {
@@ -75,16 +97,20 @@ describe("provider fallback", () => {
     expect(r.errors[0]).toMatch(/gemini: 503/);
   });
 
-  it("can refuse to use demo", async () => {
+  it("can refuse to use demo even when demo is preferred", async () => {
     await expect(withAI("gemini", (p) => p.generateQuest({ subject: "x", notes: "" }), { allowDemo: false })).rejects.toThrow(/Every AI provider failed/);
+    await expect(withAI("demo", (p) => p.generateQuest({ subject: "x", notes: "" }), { allowDemo: false })).rejects.toThrow(/Every AI provider failed/);
   });
 });
 
 describe("answer-leak guard", () => {
-  it("matches whole words only", () => {
+  it("matches whole words only, including non-ASCII terms", () => {
     expect(leaksAnswer("Think about what 46 means here", "46")).toBe(true);
     expect(leaksAnswer("Think about 460 cells", "46")).toBe(false);
     expect(leaksAnswer("It is the Cell Wall, of course", "cell wall")).toBe(true);
     expect(leaksAnswer('What is "a cell with 46 chromosomes" testing?', "46", "A cell with 46 chromosomes")).toBe(false);
+    expect(leaksAnswer("Pense à l'écosystème marin", "écosystème")).toBe(true);
+    expect(leaksAnswer("これは光合成の反応です", "光合成")).toBe(false); // no word spaces in CJK -> whole token check matches spaced terms
+    expect(leaksAnswer("これは 光合成 の反応です", "光合成")).toBe(true);
   });
 });

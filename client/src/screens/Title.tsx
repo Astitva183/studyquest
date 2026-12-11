@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api/client";
 import { useMe } from "../api/hooks";
@@ -9,6 +9,7 @@ import type { Player, QuestMap as QM } from "../api/types";
 import { Quill } from "../components/Quill";
 import { QuestMap } from "../map/QuestMap";
 import { sfx } from "../lib/sfx";
+import { useGame } from "../lib/store";
 
 /** A fixed sample map for the title screen (same world as the deck's slide 7). */
 const PREVIEW: QM = {
@@ -34,6 +35,7 @@ export function Title() {
   const [busy, setBusy] = useState(false);
   const qc = useQueryClient();
   const nav = useNavigate();
+  const toast = useGame((s) => s.toast);
 
   if (isLoading) return <div className="vellum min-h-full"><Quill label="Unrolling the map" /></div>;
   if (me) return <Navigate to="/log" replace />;
@@ -45,6 +47,9 @@ export function Title() {
       const r = await api.post<{ player: Player }>("/auth/guest");
       qc.setQueryData(["me"], r.player);
       nav("/setup");
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : "Couldn't reach the server. Check that it's running.", "bad");
+      sfx.miss();
     } finally {
       setBusy(false);
     }
@@ -81,7 +86,7 @@ export function Title() {
         <motion.div className="relative -mx-5 lg:mx-0" aria-hidden
           initial={{ opacity: 0, rotate: -4, scale: 0.94 }} animate={{ opacity: 1, rotate: -1.5, scale: 1 }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}>
           <div className="vellum-card ink-frame pointer-events-none rounded-sm p-3 sm:p-5">
-            <QuestMap map={PREVIEW} selected={null} onSelect={() => {}} />
+            <QuestMap map={PREVIEW} selected={null} onSelect={() => {}} preview />
           </div>
         </motion.div>
       </div>
@@ -97,6 +102,12 @@ function AuthDialog({ mode, onMode, onClose }: { mode: "login" | "register"; onM
   const [busy, setBusy] = useState(false);
   const qc = useQueryClient();
   const nav = useNavigate();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -145,7 +156,7 @@ function AuthDialog({ mode, onMode, onClose }: { mode: "login" | "register"; onM
           {error && <motion.p className="mt-4 rounded bg-wax/10 px-3 py-2 font-serif text-wax" initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: [6, -4, 0] }} role="alert">{error}</motion.p>}
         </AnimatePresence>
         <div className="mt-7 flex items-center justify-between gap-3">
-          <button type="button" className="btn-ghost" onClick={() => onMode(mode === "login" ? "register" : "login")}>
+          <button type="button" className="btn-ghost" onClick={() => { setError(null); onMode(mode === "login" ? "register" : "login"); }}>
             {mode === "login" ? "New here? Create an account" : "Have an account? Log in"}
           </button>
           <button className="btn-ink btn-wax" disabled={busy}>{busy ? "One moment…" : mode === "login" ? "Log in" : "Create account"}</button>

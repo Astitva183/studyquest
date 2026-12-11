@@ -11,7 +11,7 @@ import { requireUser, uid } from "../lib/auth";
 import { clock } from "../lib/clock";
 import { HttpError, intParam, parse } from "../lib/http";
 import { fileToText, upload } from "../lib/upload";
-import { activeBattle, answer, getBattle, retreat, startBattle } from "../services/battle";
+import { activeBattle, answer, castSpell, getBattle, retreat, startBattle, startQuestionTimer } from "../services/battle";
 import { listCards, markSeen, setTough } from "../services/cards";
 import { buyHint } from "../services/hints";
 import { getUser, publicPlayer } from "../services/player";
@@ -21,7 +21,11 @@ import { getToday } from "../services/today";
 
 export const gameRouter = Router();
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD").refine((s) => {
+  const [y, m, d] = s.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}, "Use a valid calendar date");
 
 // ---------- Quests ----------
 
@@ -39,7 +43,13 @@ gameRouter.post("/quests", requireUser, upload.single("file"), async (req, res) 
   if (body.examDate < clock.today()) throw new HttpError(400, "The exam date can't be in the past.", "invalid_request");
 
   let notes = body.notes;
-  if (req.file) notes = `${notes}\n\n${await fileToText(req.file)}`;
+  if (req.file) {
+    const extracted = (await fileToText(req.file)).trim();
+    if (!extracted && !notes.trim() && body.demo !== true) {
+      throw new HttpError(400, "That file had no readable text (scanned PDFs aren't supported yet). Paste your notes instead.", "empty_file");
+    }
+    notes = extracted ? `${notes}\n\n${extracted}` : notes;
+  }
   notes = notes.replace(/\s+\n/g, "\n").trim().slice(0, config.ai.maxNotesChars);
 
   const db = getDb();
@@ -129,6 +139,15 @@ gameRouter.post("/battles/:id/hint", requireUser, async (req, res) => {
   res.json(await buyHint(getDb(), uid(req), intParam(req, "id"), body.message));
 });
 
+gameRouter.post("/battles/:id/timer", requireUser, async (req, res) => {
+  res.json(await startQuestionTimer(getDb(), uid(req), intParam(req, "id")));
+});
+
+gameRouter.post("/battles/:id/spell", requireUser, async (req, res) => {
+  const body = parse(z.object({ spell: z.enum(["scry", "banish", "shield", "double"]) }), req.body);
+  res.json(await castSpell(getDb(), uid(req), intParam(req, "id"), body.spell));
+});
+
 gameRouter.post("/battles/:id/retreat", requireUser, async (req, res) => {
   res.json(await retreat(getDb(), uid(req), intParam(req, "id")));
 });
@@ -141,7 +160,11 @@ gameRouter.get("/profile", requireUser, async (req, res) => {
 
 gameRouter.get("/ai/providers", requireUser, async (req, res) => {
   const user = await getUser(getDb(), uid(req));
-  res.json({ providers: availableProviders(), selected: user.aiProvider ?? config.ai.provider ?? null });
+  const providers = availableProviders();
+  const validUserChoice = user.aiProvider && hasProvider(user.aiProvider) ? user.aiProvider : null;
+  const effectiveDefault = (config.ai.provider && hasProvider(config.ai.provider) ? config.ai.provider : null)
+    ?? providers.find((p) => p.name !== "demo")?.name ?? "demo";
+  res.json({ providers, selected: validUserChoice ?? effectiveDefault });
 });
 
 gameRouter.patch("/settings", requireUser, async (req, res) => {

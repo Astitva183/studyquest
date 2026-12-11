@@ -1,7 +1,8 @@
-import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { config } from "../config";
-import { cards } from "../db/schema";
-import { cardXp } from "../engine/rules";
+import type { DB } from "../db/client";
+import { cards, users } from "../db/schema";
+import { cardXp, levelProgress } from "../engine/rules";
 import { clock } from "../lib/clock";
 import { HttpError } from "../lib/http";
 import { findImage } from "./images";
@@ -32,7 +33,7 @@ export function publicCard(c: CardRow) {
  * Runs once per card: the first time its topic's deck is opened. Lookups that fail on the
  * network are left untried so they run again next time; the deck never waits more than one timeout.
  */
-async function resolvePictures(db: Tx, rows: CardRow[]) {
+export async function resolvePictures(db: Tx, rows: CardRow[]) {
   if (!config.images.enabled) return;
   const todo = rows.filter((c) => !c.imageCheckedAt && !(c.visualType === "svg" && c.svg));
   await Promise.all(todo.map(async (c) => {
@@ -53,15 +54,28 @@ async function findCard(db: Tx, userId: number, cardId: number) {
 }
 
 /** First time a card is reviewed: +2 XP, up to 20 XP per topic. */
-export async function markSeen(db: Tx, userId: number, cardId: number) {
-  const c = await findCard(db, userId, cardId);
-  if (c.seenAt) return { card: publicCard(c), xpGained: 0 };
-  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(cards)
-    .where(and(eq(cards.topicId, c.topicId), isNotNull(cards.seenAt)));
-  const xp = cardXp(n * 2);
-  const [card] = await db.update(cards).set({ seenAt: clock.now() }).where(eq(cards.id, cardId)).returning();
-  const res = await grantXp(db, userId, xp, "flashcard", `card:${cardId}`);
-  return { card: publicCard(card), xpGained: xp, xp: res.xp };
+export async function markSeen(db: DB, userId: number, cardId: number) {
+  return db.transaction(async (tx) => {
+    // Serialize per player so rapid multi-card flips cannot race past the per-topic XP cap.
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
+    const c = await findCard(tx, userId, cardId);
+    if (c.seenAt) return { card: publicCard(c), xpGained: 0, levelUp: null };
+    const updated = await tx.update(cards).set({ seenAt: clock.now() })
+      .where(and(eq(cards.id, cardId), isNull(cards.seenAt)))
+      .returning();
+    if (updated.length === 0) {
+      const [latest] = await tx.select().from(cards).where(eq(cards.id, cardId));
+      return { card: publicCard(latest ?? c), xpGained: 0, levelUp: null };
+    }
+    const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(cards)
+      .where(and(eq(cards.topicId, c.topicId), isNotNull(cards.seenAt), ne(cards.id, cardId)));
+    const xp = cardXp(n * 2);
+    const res = await grantXp(tx, userId, xp, "flashcard", `card:${cardId}`);
+    const levelUp = res.levelAfter > res.levelBefore
+      ? { from: res.levelBefore, to: res.levelAfter, rank: levelProgress(res.xp).rank }
+      : null;
+    return { card: publicCard(updated[0]), xpGained: xp, xp: res.xp, levelUp };
+  });
 }
 
 export async function setTough(db: Tx, userId: number, cardId: number, tough: boolean) {

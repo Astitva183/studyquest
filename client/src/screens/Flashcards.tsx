@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, type PanInfo } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { GiCrossedSwords, GiMagicSwirl } from "react-icons/gi";
 import { Link, useParams } from "react-router-dom";
 import { api, ApiError } from "../api/client";
@@ -14,14 +14,18 @@ import { useGame } from "../lib/store";
 
 export function Flashcards() {
   const topicId = Number(useParams().topicId);
-  const { data, error, isLoading } = useCards(topicId);
+  const validId = Number.isInteger(topicId) && topicId > 0;
+  const { data, error, isLoading } = useCards(validId ? topicId : 0);
   const [i, setI] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [dir, setDir] = useState(1);
   const [floats, setFloats] = useState<{ id: number; xp: number }[]>([]);
+  const floatSeq = useRef(1);
+  const seenPending = useRef(new Set<number>());
   const qc = useQueryClient();
   const refresh = useRefreshProgress();
   const toast = useGame((s) => s.toast);
+  const celebrate = useGame((s) => s.celebrate);
   const { start, busy } = useStartBattle();
 
   const cards = data?.cards ?? [];
@@ -40,18 +44,22 @@ export function Flashcards() {
     if (!card) return;
     sfx.flip();
     setFlipped((f) => !f);
-    if (!card.seenAt) {
+    if (!card.seenAt && !seenPending.current.has(card.id)) {
+      seenPending.current.add(card.id);
       try {
-        const r = await api.post<{ card: Card; xpGained: number }>(`/cards/${card.id}/seen`);
+        const r = await api.post<{ card: Card; xpGained: number; levelUp?: { from: number; to: number; rank: string } | null }>(`/cards/${card.id}/seen`);
         qc.setQueryData<CardsResponse>(["cards", topicId], (d) => d && { ...d, cards: d.cards.map((c) => (c.id === card.id ? r.card : c)) });
         if (r.xpGained > 0) {
           sfx.coin();
-          setFloats((f) => [...f, { id: Date.now(), xp: r.xpGained }]);
+          setFloats((f) => [...f, { id: floatSeq.current++, xp: r.xpGained }]);
+          if (r.levelUp) celebrate({ kind: "level", level: r.levelUp.to, rank: r.levelUp.rank });
           void refresh();
         }
-      } catch { /* XP for cards is a bonus; never block studying */ }
+      } catch { /* XP for cards is a bonus; never block studying */ } finally {
+        seenPending.current.delete(card.id);
+      }
     }
-  }, [card, qc, topicId, refresh]);
+  }, [card, qc, topicId, refresh, celebrate]);
 
   const toggleTough = useCallback(async () => {
     if (!card) return;
@@ -67,18 +75,24 @@ export function Flashcards() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest("input,textarea,button,a")) return;
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); void flip(); }
-      else if (e.key === "ArrowRight") go(1);
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement;
+      if (target.closest("input,textarea")) return;
+      if (e.key === "ArrowRight") { if (!finished) go(1); }
       else if (e.key === "ArrowLeft") go(-1);
-      else if (e.key.toLowerCase() === "t") void toggleTough();
+      else if (e.key.toLowerCase() === "t") { if (!finished) void toggleTough(); }
+      else if (e.key === " " || e.key === "Enter") {
+        if (target.closest("button,a") && !target.closest("[data-card-flip]")) return;
+        if (!finished) { e.preventDefault(); void flip(); }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flip, go, toggleTough]);
+  }, [flip, go, toggleTough, finished]);
 
-  if (error) return <p className="py-16 text-center font-serif text-lg text-wax">{error instanceof ApiError ? error.message : "Couldn't load these cards."} <Link className="underline" to="/map">Back to the map</Link></p>;
+  if (!validId || error) return <p className="py-16 text-center font-serif text-lg text-wax">{error instanceof ApiError ? error.message : "Couldn't load these cards."} <Link className="underline" to="/map">Back to the map</Link></p>;
   if (isLoading || !data) return <Quill label="Shuffling the deck" />;
+  if (cards.length === 0) return <p className="py-16 text-center font-serif text-lg text-ink-soft">No flashcards for this topic yet. <Link className="underline text-ink" to="/map">Back to the map</Link></p>;
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     if (info.offset.x < -90) go(1);
@@ -114,17 +128,21 @@ export function Flashcards() {
               initial={{ x: dir * 260, opacity: 0, rotate: dir * 6 }} animate={{ x: 0, opacity: 1, rotate: 0 }}
               exit={{ x: -dir * 320, opacity: 0, rotate: -dir * 10, transition: { duration: 0.25 } }}
               transition={{ type: "spring", stiffness: 300, damping: 28 }}>
-              <motion.button className="relative h-full w-full [transform-style:preserve-3d]" onClick={() => void flip()}
+              <motion.button data-card-flip className="relative h-full w-full [transform-style:preserve-3d]" onClick={() => void flip()}
                 animate={{ rotateY: flipped ? 180 : 0 }} transition={{ type: "spring", stiffness: 220, damping: 22 }}
                 aria-label={flipped ? `Answer: ${card.back}. Press to see the front again.` : `${card.front}. Press to reveal the answer.`}>
                 <Face>
-                  <CardPicture card={card} />
-                  <p className={`max-w-lg text-balance font-serif font-semibold leading-tight text-ink ${card.visual ? "mt-4 text-2xl sm:text-3xl" : "mt-5 text-3xl sm:text-4xl"}`}>{card.front}</p>
-                  <p className="absolute bottom-5 font-serif text-sm italic text-ink-soft">Tap or press space to turn the card over</p>
+                  <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center overflow-y-auto px-2 pb-6 scrollbar-thin">
+                    <CardPicture card={card} />
+                    <p className={`max-w-lg text-balance font-serif font-semibold leading-tight text-ink ${card.visual ? "mt-3 text-2xl sm:text-3xl" : "mt-4 text-3xl sm:text-4xl"}`}>{card.front}</p>
+                  </div>
+                  <p className="mt-2 shrink-0 font-serif text-sm italic text-ink-soft">Tap or press space to turn the card over</p>
                 </Face>
                 <Face back>
-                  <p className="max-w-lg text-balance font-serif text-2xl leading-snug text-ink sm:text-[1.7rem]">{card.back}</p>
-                  <p className="absolute bottom-5 font-serif text-sm italic text-ink-soft">{card.front}</p>
+                  <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center overflow-y-auto px-2 pb-6 scrollbar-thin">
+                    <p className="max-w-lg text-balance font-serif text-2xl leading-snug text-ink sm:text-[1.7rem]">{card.back}</p>
+                  </div>
+                  <p className="mt-2 shrink-0 font-serif text-sm italic text-ink-soft">{card.front}</p>
                 </Face>
               </motion.button>
               {card.tough && (
@@ -179,7 +197,7 @@ export function Flashcards() {
 
 function Face({ children, back = false }: { children: React.ReactNode; back?: boolean }) {
   return (
-    <div className={`vellum-card ink-frame absolute inset-0 flex flex-col items-center justify-center rounded-lg p-8 text-center [backface-visibility:hidden] ${back ? "[transform:rotateY(180deg)]" : ""}`}>
+    <div className={`vellum-card ink-frame absolute inset-0 flex flex-col items-center justify-between rounded-lg p-6 text-center [backface-visibility:hidden] sm:p-8 ${back ? "[transform:rotateY(180deg)]" : ""}`}>
       {children}
     </div>
   );

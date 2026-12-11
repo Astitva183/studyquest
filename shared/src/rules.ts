@@ -39,7 +39,35 @@ export const RULES = {
   DAILY_BONUS: 50,
   /** Spaced review: a cleared topic comes back after these many days. */
   REVIEW_DAYS: [1, 3, 7],
+
+  // ---- Battle feel ----
+  /** Hearts per fight. A wrong answer lets the boss strike and costs one; at 0 you fall (XP earned is kept). */
+  HEARTS: { boss: 3, redemption: 3, review: 3, final: 5 },
+  /** Below this share of max HP the boss enrages once: the remaining questions go hardest first. */
+  ENRAGE_AT: 0.5,
+  /** Answering inside the crit window deals CRIT_MULT damage (XP is unchanged). */
+  CRIT_MULT: 1.5,
+  /** Crit window = base + per difficulty + reading time for the question and options, capped. */
+  CRIT_BASE_MS: 6000,
+  CRIT_PER_DIFFICULTY_MS: 2500,
+  CRIT_PER_CHAR_MS: 35,
+  CRIT_MAX_MS: 30000,
+  /** Mana: earned in battle, spent on spells. */
+  MANA_START: 1,
+  MANA_MAX: 6,
+  MANA_PER_HIT: 1,
+  MANA_CRIT_BONUS: 1,
+  /** Double strike multiplies the next hit's damage. */
+  DOUBLE_MULT: 2,
 } as const;
+
+export const SPELLS = {
+  scry: { name: "Scry", cost: 1, desc: "See the flashcard this question is about." },
+  banish: { name: "Banish", cost: 2, desc: "Remove two wrong answers." },
+  shield: { name: "Shield", cost: 2, desc: "Block the boss's next strike." },
+  double: { name: "Double strike", cost: 3, desc: "Your next hit deals double damage." },
+} as const;
+export type SpellKey = keyof typeof SPELLS;
 
 export const RANKS = [
   { level: 1, title: "Novice" },
@@ -61,5 +89,6 @@ export const TROPHIES = {
 
 export type TrophyKey = keyof typeof TROPHIES;
 export type BattleKind = "boss" | "redemption" | "review" | "final";
+export type BattleStatus = "active" | "won" | "retreated" | "fallen";
 export type NodeState = "locked" | "open" | "in_progress" | "weak" | "cleared";
 export type ProviderName = "claude" | "gemini" | "deepseek" | "demo";

@@ -1,6 +1,6 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 import { attempts, xpLedger } from "../db/schema";
-import { clock, toDay } from "../lib/clock";
+import { clock, shiftLocalDays, toDay } from "../lib/clock";
 import { getUser, listTrophies, publicPlayer, type Tx } from "./player";
 import { loadMap } from "./quest";
 
@@ -11,12 +11,12 @@ export async function getProfile(db: Tx, userId: number) {
     correct: sql<number>`count(*) filter (where ${attempts.correct})::int`,
   }).from(attempts).where(eq(attempts.userId, userId));
 
-  const since = new Date(clock.now().getTime() - 13 * 86_400_000);
+  const since = shiftLocalDays(clock.now(), -13);
   since.setHours(0, 0, 0, 0);
   const ledger = await db.select({ amount: xpLedger.amount, at: xpLedger.createdAt }).from(xpLedger)
     .where(and(eq(xpLedger.userId, userId), gte(xpLedger.createdAt, since)));
   const days: { day: string; xp: number }[] = [];
-  for (let i = 13; i >= 0; i--) days.push({ day: toDay(new Date(clock.now().getTime() - i * 86_400_000)), xp: 0 });
+  for (let i = 13; i >= 0; i--) days.push({ day: toDay(shiftLocalDays(clock.now(), -i)), xp: 0 });
   for (const l of ledger) {
     const d = days.find((x) => x.day === toDay(l.at));
     if (d && l.amount > 0) d.xp += l.amount;

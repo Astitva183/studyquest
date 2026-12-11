@@ -44,7 +44,7 @@ export function pickCommons(pages: CommonsPage[], query: string): CardImage | nu
       let score = want.filter((w) => name.includes(stem(w))).length * 10;
       if (/[ _-]en\.(svg|png)$/i.test(p.title) || /english/i.test(p.title)) score += 4;
       if (OTHER_LANG.test(p.title) || LANG_NAMES.test(p.title)) score -= 12;
-      return { p, ii: ii!, score: score - p.index * 0.5 };
+      return { p, ii: ii!, score: score - (p.index ?? 0) * 0.5 };
     })
     .sort((a, b) => b.score - a.score);
   const best = scored[0];
@@ -133,7 +133,7 @@ export async function findImage(query: string, kind: VisualKind): Promise<CardIm
       failures++;
     }
   }
-  if (failures === order.length) throw new Error("Picture lookup failed");
+  if (failures > 0) throw new Error("Picture lookup failed");
   remember(key, null);
   return null;
 }

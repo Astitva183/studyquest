@@ -7,8 +7,10 @@ import { _test, findImage, pickCommons, plain } from "../src/services/images";
 const ok = '<svg viewBox="0 0 240 160"><circle cx="20" cy="20" r="10" fill="#E2B340"/><text x="5" y="50" font-size="12">hi</text></svg>';
 
 describe("sanitizeSvg", () => {
-  it("accepts a plain drawing and adds the namespace an <img> needs", () => {
+  it("accepts a plain drawing and adds the namespace an <img> needs (without duplicating single-quoted xmlns)", () => {
     expect(sanitizeSvg(ok)).toBe(ok.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"'));
+    const single = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 160'><circle cx='20' cy='20' r='10'/></svg>";
+    expect(sanitizeSvg(single)).toBe(single);
     expect(sanitizeSvg("```svg\n" + ok + "\n```")).toContain("<circle");
   });
   it("accepts every hand-drawn demo diagram unchanged", () => {
@@ -79,5 +81,12 @@ describe("picture lookup", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
     await expect(findImage("another thing", "diagram")).rejects.toThrow();
+
+    config.images.unsplashKey = "k";
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url.includes("unsplash")) return new Response(JSON.stringify({ results: [] }));
+      throw new Error("wikimedia offline");
+    }));
+    await expect(findImage("mountain ridge", "photo")).rejects.toThrow();
   });
 });

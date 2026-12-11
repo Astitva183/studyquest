@@ -132,3 +132,83 @@ export function battleHp(kind: keyof typeof RULES.HP, difficulties: number[], re
   const reachable = difficulties.reduce((s, d) => s + RULES.BASE_XP * Math.min(3, Math.max(1, d)) * mult, 0);
   return Math.max(10, Math.min(RULES.HP[kind], Math.round(reachable * RULES.HP_FAIRNESS)));
 }
+
+// ---------- Battle feel: crits, mana, hearts, enrage, spells ----------
+
+/** How long a question stays in the crit window: more time for harder and longer questions. */
+export function critWindowMs(difficulty: number, prompt: string, options: string[]): number {
+  const chars = prompt.length + options.reduce((s, o) => s + o.length, 0);
+  const d = Math.min(3, Math.max(1, Math.round(difficulty)));
+  return Math.min(RULES.CRIT_MAX_MS, RULES.CRIT_BASE_MS + RULES.CRIT_PER_DIFFICULTY_MS * d + RULES.CRIT_PER_CHAR_MS * chars);
+}
+
+/** A correct answer is a crit when it lands inside the window and no hint was bought for it. */
+export function isCrit(elapsedMs: number, windowMs: number, hinted: boolean): boolean {
+  return !hinted && elapsedMs >= 0 && elapsedMs <= windowMs;
+}
+
+/** Damage dealt by a hit: the XP it earned, ×1.5 on a crit, ×2 with double strike. XP itself is unchanged. */
+export function hitDamage(xp: number, crit: boolean, double: boolean): number {
+  if (xp <= 0) return 0;
+  return Math.round(xp * (crit ? RULES.CRIT_MULT : 1) * (double ? RULES.DOUBLE_MULT : 1));
+}
+
+/** Mana after an answer: +1 per hit, +1 more on a crit, capped. */
+export function nextMana(mana: number, correct: boolean, crit: boolean): number {
+  if (!correct) return mana;
+  return Math.min(RULES.MANA_MAX, mana + RULES.MANA_PER_HIT + (crit ? RULES.MANA_CRIT_BONUS : 0));
+}
+
+/** Hearts after an answer, and whether a shield absorbed the strike. */
+export function strike(hearts: number, correct: boolean, shield: boolean) {
+  if (correct) return { hearts, shieldUsed: false, heartLost: false };
+  if (shield) return { hearts, shieldUsed: true, heartLost: false };
+  return { hearts: Math.max(0, hearts - 1), shieldUsed: false, heartLost: true };
+}
+
+/** The boss enrages once, the first time its HP drops to the threshold or below (and it's still standing). */
+export function shouldEnrage(hp: number, maxHp: number, alreadyEnraged: boolean): boolean {
+  return !alreadyEnraged && hp > 0 && hp <= maxHp * RULES.ENRAGE_AT;
+}
+
+/** Enraged order: fresh questions hardest first (stable), questions you missed stay at the end. */
+export function enragedQueue(queue: number[], difficulty: Map<number, number>, requeued: number[]): number[] {
+  const retry = new Set(requeued);
+  const fresh = queue.filter((id) => !retry.has(id));
+  const back = queue.filter((id) => retry.has(id));
+  const sorted = fresh.map((id, i) => ({ id, i, d: difficulty.get(id) ?? 1 })).sort((a, b) => b.d - a.d || a.i - b.i).map((x) => x.id);
+  return [...sorted, ...back];
+}
+
+/** Banish: pick two wrong options to remove. `rand` is injectable for tests. */
+export function banishOptions(optionCount: number, answerIndex: number, rand: () => number = Math.random): number[] {
+  const wrong = Array.from({ length: optionCount }, (_, i) => i).filter((i) => i !== answerIndex);
+  for (let i = wrong.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [wrong[i], wrong[j]] = [wrong[j], wrong[i]];
+  }
+  return wrong.slice(0, 2).sort((a, b) => a - b);
+}
+
+const STOPWORDS = new Set("the a an of to in on and or is are was were be by for with as at from that this which what why how when does do it its into than then no so if we he she all not but".split(" "));
+const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 2 && !STOPWORDS.has(w));
+
+/**
+ * Scry: the flashcard that best matches a question. A card whose term appears in the question wins;
+ * otherwise the card sharing the most words with the question and its explanation. Never null if cards exist.
+ */
+export function bestCard<T extends { front: string; back: string }>(cards: T[], prompt: string, explanation: string): T | null {
+  if (!cards.length) return null;
+  const text = `${prompt} ${explanation}`.toLowerCase();
+  const words = new Set(tokens(text));
+  let best = cards[0];
+  let bestScore = -1;
+  for (const c of cards) {
+    const term = c.front.toLowerCase().replace(/\s*\(.*\)\s*/g, " ").trim();
+    let score = term && text.includes(term) ? 100 + term.length : 0;
+    const frontTokens = new Set(tokens(c.front));
+    for (const w of new Set([...frontTokens, ...tokens(c.back)])) if (words.has(w)) score += frontTokens.has(w) ? 3 : 1;
+    if (score > bestScore) { best = c; bestScore = score; }
+  }
+  return best;
+}

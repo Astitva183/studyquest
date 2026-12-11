@@ -2,14 +2,14 @@ import { and, eq, gte } from "drizzle-orm";
 import { RULES } from "@sq/shared";
 import { battles, dailyQuests, users } from "../db/schema";
 import { dailyGoal } from "../engine/rules";
-import { clock, toDay } from "../lib/clock";
+import { clock, shiftLocalDays, toDay } from "../lib/clock";
 import { awardTrophy, getUser, grantXp, type Tx } from "./player";
 import { loadMap } from "./quest";
 
 type QuestMap = Awaited<ReturnType<typeof loadMap>>;
 
 function yesterday() {
-  return toDay(new Date(clock.now().getTime() - 86_400_000));
+  return toDay(shiftLocalDays(clock.now(), -1));
 }
 
 /**
@@ -30,8 +30,10 @@ async function ensureDailyQuest(db: Tx, userId: number, map: QuestMap) {
   const clearedToday = all.filter((t) => t.clearedAt && toDay(t.clearedAt) === day);
   const goal = dailyGoal(uncleared.length + clearedToday.length, map.exam.daysLeft);
   const weakIds = all.filter((t) => t.weak).map((t) => t.id);
-  const nextIds = [...clearedToday, ...uncleared.filter((t) => !t.weak)].slice(0, goal).map((t) => t.id);
-  const topicIds = [...new Set([...weakIds, ...nextIds])];
+  const clearedIds = clearedToday.map((t) => t.id);
+  const upcomingIds = uncleared.filter((t) => !t.weak).map((t) => t.id);
+  const topicIds = [...new Set([...weakIds, ...clearedIds, ...upcomingIds])]
+    .slice(0, Math.max(goal, weakIds.length + clearedIds.filter((id) => !weakIds.includes(id)).length));
 
   await db.insert(dailyQuests).values({ userId, examId: map.exam.id, day, goal, topicIds }).onConflictDoNothing();
   const [row] = await find();
@@ -66,7 +68,7 @@ export async function getToday(db: Tx, userId: number) {
   const byId = new Map(all.map((t) => [t.id, t]));
   const items = dq.topicIds.filter((id) => byId.has(id)).map((id) => {
     const t = byId.get(id)!;
-    return { topicId: id, name: t.name, state: t.state, kind: t.weak ? "redemption" as const : "boss" as const, done: won.has(id) };
+    return { topicId: id, name: t.name, state: t.state, kind: t.weak ? "redemption" as const : "boss" as const, done: won.has(id) && !t.weak };
   });
   return {
     exam: map.exam,

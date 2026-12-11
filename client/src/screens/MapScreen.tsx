@@ -12,7 +12,7 @@ import { clickPoint, useStartBattle } from "../lib/useStartBattle";
 import { pct } from "../lib/util";
 
 export function MapScreen() {
-  const { data: map, error, isLoading } = useMap();
+  const { data: map, error, isLoading, refetch } = useMap();
   const [selected, setSelected] = useState<number | "castle" | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -26,6 +26,12 @@ export function MapScreen() {
   }, [map]);
 
   if (error instanceof ApiError && error.code === "no_quest") return <Navigate to="/setup" replace />;
+  if (error) return (
+    <div className="py-16 text-center">
+      <p className="font-serif text-lg text-wax">{error instanceof ApiError ? error.message : "Couldn't load the quest map."}</p>
+      <button className="btn-ink mt-4" onClick={() => void refetch()}>Try again</button>
+    </div>
+  );
   if (isLoading || !map) return <Quill label="Unrolling the map" />;
 
   const all = map.worlds.flatMap((w) => w.topics.map((t) => ({ t, w })));
@@ -37,7 +43,7 @@ export function MapScreen() {
         <div>
           <h1 className="font-display text-4xl font-black text-ink sm:text-5xl">{map.exam.subject}</h1>
           <p className="mt-1 font-serif text-lg italic text-ink-soft">
-            {map.exam.daysLeft > 0 ? `The exam is in ${map.exam.daysLeft} day${map.exam.daysLeft === 1 ? "" : "s"}.` : "Exam day is here."} {all.filter((x) => x.t.cleared).length} of {all.length} topics cleared.
+            {map.exam.daysLeft > 0 ? `The exam is in ${map.exam.daysLeft} day${map.exam.daysLeft === 1 ? "" : "s"}.` : map.exam.daysLeft === 0 ? "Exam day is here." : "Exam day has passed."} {all.filter((x) => x.t.cleared).length} of {all.length} topics cleared.
           </p>
         </div>
         <Readiness value={map.readiness} />

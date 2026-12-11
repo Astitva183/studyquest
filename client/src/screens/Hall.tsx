@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import { GiTrophyCup } from "react-icons/gi";
+import { ApiError } from "../api/client";
 import { useProfile } from "../api/hooks";
 import { Quill } from "../components/Quill";
 import { LevelMedallion } from "../components/Seal";
@@ -8,7 +9,13 @@ import { TROPHY_ICONS } from "../lib/icons";
 import { pct } from "../lib/util";
 
 export function Hall() {
-  const { data: p, isLoading } = useProfile();
+  const { data: p, error, isLoading, refetch } = useProfile();
+  if (error) return (
+    <div className="py-16 text-center">
+      <p className="font-serif text-lg text-wax">{error instanceof ApiError ? error.message : "Couldn't load your trophies."}</p>
+      <button className="btn-ink mt-4" onClick={() => void refetch()}>Try again</button>
+    </div>
+  );
   if (isLoading || !p) return <Quill label="Polishing the trophies" />;
   const max = Math.max(50, ...p.xpByDay.map((d) => d.xp));
   const stats: [string, string][] = [

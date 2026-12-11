@@ -81,5 +81,17 @@ export const sfx = {
     [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, { type: "square", vol: 0.06, at: i * 0.08 }));
     [784, 988, 1175, 1568].forEach((f) => tone(f, 1.1, { type: "triangle", vol: 0.06, at: 0.45 }));
   }),
+  /** The boss lunges: a low growl and a slash. */
+  bossStrike: play(() => { tone(110, 0.32, { type: "sawtooth", vol: 0.16, slide: 0.5 }); noise(0.22, { freq: 2600, vol: 0.3, q: 1.4, at: 0.06 }); }),
+  heartBreak: play(() => { tone(523, 0.12, { type: "square", vol: 0.07 }); tone(311, 0.3, { type: "square", vol: 0.07, at: 0.1, slide: 0.6 }); }),
+  shieldBlock: play(() => { noise(0.08, { freq: 4000, vol: 0.25, q: 2 }); [1175, 1568].forEach((f, i) => tone(f, 0.3, { type: "triangle", vol: 0.08, at: i * 0.04 })); }),
+  enrage: play(() => {
+    tone(70, 0.9, { type: "sawtooth", vol: 0.18, slide: 1.6 });
+    noise(0.7, { freq: 180, vol: 0.35, q: 0.4 });
+    [196, 185, 175].forEach((f, i) => tone(f, 0.22, { type: "square", vol: 0.05, at: 0.25 + i * 0.12 }));
+  }),
+  spell: play(() => { [659, 880, 1319, 1760].forEach((f, i) => tone(f, 0.22, { type: "sine", vol: 0.07, at: i * 0.045 })); noise(0.3, { freq: 5000, vol: 0.05 }); }),
+  mana: play(() => tone(1760, 0.09, { type: "sine", vol: 0.05 })),
+  fallen: play(() => [262, 233, 196, 147].forEach((f, i) => tone(f, 0.4, { type: "triangle", vol: 0.09, at: i * 0.18 }))),
   retreat: play(() => [392, 330, 262].forEach((f, i) => tone(f, 0.25, { type: "triangle", vol: 0.08, at: i * 0.14 }))),
 };

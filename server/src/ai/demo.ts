@@ -3,13 +3,16 @@ import type { AIProvider, HintInput } from "./types";
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
+const STOP = new Set(["the", "and", "for", "are", "with", "from", "that", "this", "into", "only", "most", "some", "more", "than", "when", "they", "them", "made", "have", "has", "not", "but", "can", "use", "its"]);
+
 /** Hide the correct option's words so a clue can't give the answer away. */
 export function maskAnswer(text: string, answer: string) {
   let out = text;
-  const parts = [answer, ...answer.split(/[\s,()/]+/).filter((w) => w.length > 3)];
+  const words = answer.split(/[\s,()/]+/).filter((w) => w.length >= 2 && !STOP.has(w.toLowerCase()));
+  const parts = [answer, ...words];
   for (const p of parts) {
     const esc = p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    out = out.replace(new RegExp(esc, "gi"), "____");
+    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}_])${esc}(?![\\p{L}\\p{N}_])`, "giu"), "____");
   }
   return out;
 }

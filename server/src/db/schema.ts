@@ -72,6 +72,12 @@ export const cards = pgTable("cards", {
   imageCheckedAt: timestamp("image_checked_at", { withTimezone: true }),
 }, (t) => [index("cards_topic_idx").on(t.topicId)]);
 
+export type BattleEffects = {
+  shield?: boolean; double?: boolean; banished?: { questionId: number; options: number[] };
+  /** The question whose crit timer the client already started (each question's timer starts once). */
+  shown?: number;
+};
+
 export type CardImage = {
   url: string;
   source: "wikimedia" | "unsplash" | "pexels";
@@ -107,8 +113,16 @@ export const battles = pgTable("battles", {
   requeued: jsonb("requeued").$type<number[]>().notNull().default(sql`'[]'::jsonb`),
   /** Question ids the player bought a hint for in this battle. */
   hinted: jsonb("hinted").$type<number[]>().notNull().default(sql`'[]'::jsonb`),
-  status: text("status").$type<"active" | "won" | "retreated">().notNull().default("active"),
+  status: text("status").$type<"active" | "won" | "retreated" | "fallen">().notNull().default("active"),
   xpEarned: integer("xp_earned").notNull().default(0),
+  hearts: integer("hearts").notNull().default(3),
+  maxHearts: integer("max_hearts").notNull().default(3),
+  mana: integer("mana").notNull().default(1),
+  enraged: boolean("enraged").notNull().default(false),
+  /** Active spells: shield waiting to block, double strike waiting for a hit, options banished on a question. */
+  effects: jsonb("effects").$type<BattleEffects>().notNull().default(sql`'{}'::jsonb`),
+  /** When the current question appeared, for the crit window. */
+  questionShownAt: timestamp("question_shown_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: createdAt(),
   endedAt: timestamp("ended_at", { withTimezone: true }),
 }, (t) => [index("battles_user_idx").on(t.userId)]);

@@ -26,7 +26,7 @@ export function setSession(res: Response, userId: number) {
 }
 
 export function clearSession(res: Response) {
-  res.clearCookie(COOKIE, { path: "/" });
+  res.clearCookie(COOKIE, { httpOnly: true, sameSite: "lax", secure: config.isProd, path: "/" });
 }
 
 /** Accepts the httpOnly cookie, or `Authorization: Bearer <token>` (handy for scripts/tests). */
@@ -35,8 +35,12 @@ export function requireUser(req: Request, _res: Response, next: NextFunction) {
   const token = req.cookies?.[COOKIE] ?? (header?.startsWith("Bearer ") ? header.slice(7) : undefined);
   if (!token) return next(new HttpError(401, "Please log in or play as a guest.", "unauthenticated"));
   try {
-    const payload = jwt.verify(token, config.jwtSecret) as { sub: string };
-    req.userId = Number(payload.sub);
+    const payload = jwt.verify(token, config.jwtSecret) as { sub?: unknown };
+    const id = Number(payload.sub);
+    if (!Number.isInteger(id) || id <= 0) {
+      return next(new HttpError(401, "Your session expired. Please log in again.", "unauthenticated"));
+    }
+    req.userId = id;
     next();
   } catch {
     next(new HttpError(401, "Your session expired. Please log in again.", "unauthenticated"));

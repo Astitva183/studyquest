@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { GiScrollUnfurled } from "react-icons/gi";
 import { useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api/client";
-import { useRefreshProgress } from "../api/hooks";
+import { useProviders, useRefreshProgress } from "../api/hooks";
 import type { QuestMap } from "../api/types";
 import { sfx } from "../lib/sfx";
 import { useGame } from "../lib/store";
@@ -30,6 +30,16 @@ export function Setup() {
   const nav = useNavigate();
   const refresh = useRefreshProgress();
   const toast = useGame((s) => s.toast);
+  const { data: prov } = useProviders();
+
+  const pickFile = (f: File | null) => {
+    if (!f) { setFile(null); return; }
+    const okType = f.type === "application/pdf" || f.type.startsWith("text/") || /\.(pdf|txt|md|markdown)$/i.test(f.name);
+    if (!okType) { setError("Upload a PDF, .txt or .md file."); sfx.miss(); return; }
+    if (f.size > 10 * 1024 * 1024) { setError("That file is over the 10 MB limit."); sfx.miss(); return; }
+    setError(null);
+    setFile(f);
+  };
 
   const create = async (demo: boolean) => {
     setError(null);
@@ -50,8 +60,12 @@ export function Setup() {
         if (file) fd.set("file", file);
       }
       const r = await api.form<{ provider: string; demo: boolean; fellBack: boolean; map: QuestMap }>("/quests", fd);
-      if (r.demo && !demo) toast("No AI key is set on the server yet, so you got the Cell Biology demo quest.", "info");
-      else if (r.fellBack) toast(`Your chosen AI was unavailable, so ${r.provider} drew the map.`, "info");
+      if (r.demo && !demo) {
+        const hasRealAi = (prov?.providers.length ?? 0) > 1;
+        toast(hasRealAi
+          ? "Demo mode is selected in Settings, so you got the Cell Biology demo quest."
+          : "No AI key is set on the server yet, so you got the Cell Biology demo quest.", "info");
+      } else if (r.fellBack) toast(`Your chosen AI was unavailable, so ${r.provider} drew the map.`, "info");
       sessionStorage.removeItem("sq.trailDrawn");
       await refresh();
       sfx.victory();
@@ -59,6 +73,7 @@ export function Setup() {
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Couldn't reach the server. Check that it's running.");
       sfx.miss();
+    } finally {
       setBusy(false);
     }
   };
@@ -92,8 +107,8 @@ export function Setup() {
           className={`mt-4 flex cursor-pointer items-center gap-4 rounded-md border-2 border-dashed px-4 py-4 transition ${drag ? "border-wax bg-wax/5" : "border-ink/40 hover:border-ink/70"}`}
           onClick={() => fileRef.current?.click()}
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
-          onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files[0]; if (f) setFile(f); }}
-          role="button" tabIndex={0} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && fileRef.current?.click()}
+          onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files[0]; if (f) pickFile(f); }}
+          role="button" tabIndex={0} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), fileRef.current?.click())}
           aria-label="Upload a PDF, .txt or .md file">
           <GiScrollUnfurled size={36} className="shrink-0 text-ink" aria-hidden />
           <div className="min-w-0 font-serif">
@@ -103,7 +118,7 @@ export function Setup() {
               <p className="text-ink"><span className="font-semibold">Drop a PDF here</span> or click to choose one. Text and Markdown files work too.</p>
             )}
           </div>
-          <input ref={fileRef} type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <input ref={fileRef} type="file" accept=".pdf,.txt,.md,.markdown,application/pdf,text/plain" hidden onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
         </div>
 
         <AnimatePresence>

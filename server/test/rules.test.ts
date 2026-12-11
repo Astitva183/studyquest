@@ -133,3 +133,49 @@ describe("map and readiness", () => {
     expect(orderQuestions([5, 1, 4, 2, 3], new Set([4, 3]), 4)).toEqual([4, 3, 5, 1]);
   });
 });
+
+describe("battle feel rules", () => {
+  it("crit window grows with difficulty and text, capped", async () => {
+    const { critWindowMs, isCrit } = await import("../src/engine/rules");
+    expect(critWindowMs(1, "", [])).toBe(8500);
+    expect(critWindowMs(3, "x".repeat(100), [])).toBe(6000 + 7500 + 3500);
+    expect(critWindowMs(3, "x".repeat(5000), [])).toBe(30000);
+    expect(isCrit(1000, 5000, false)).toBe(true);
+    expect(isCrit(6000, 5000, false)).toBe(false);
+    expect(isCrit(1000, 5000, true)).toBe(false);
+  });
+  it("damage, mana, strikes", async () => {
+    const { hitDamage, nextMana, strike } = await import("../src/engine/rules");
+    expect(hitDamage(20, false, false)).toBe(20);
+    expect(hitDamage(20, true, false)).toBe(30);
+    expect(hitDamage(20, true, true)).toBe(60);
+    expect(hitDamage(0, true, true)).toBe(0);
+    expect(nextMana(5, true, true)).toBe(6);
+    expect(nextMana(2, false, false)).toBe(2);
+    expect(strike(3, false, false)).toEqual({ hearts: 2, shieldUsed: false, heartLost: true });
+    expect(strike(3, false, true)).toEqual({ hearts: 3, shieldUsed: true, heartLost: false });
+    expect(strike(1, true, false).hearts).toBe(1);
+  });
+  it("enrage once at half HP; hardest first, retries stay last", async () => {
+    const { shouldEnrage, enragedQueue } = await import("../src/engine/rules");
+    expect(shouldEnrage(50, 100, false)).toBe(true);
+    expect(shouldEnrage(51, 100, false)).toBe(false);
+    expect(shouldEnrage(40, 100, true)).toBe(false);
+    expect(shouldEnrage(0, 100, false)).toBe(false);
+    const d = new Map([[1, 1], [2, 3], [3, 2], [4, 3], [9, 3]]);
+    expect(enragedQueue([1, 2, 3, 9, 4], d, [9])).toEqual([2, 4, 3, 1, 9]);
+  });
+  it("banish never removes the answer; scry finds the card named in the question", async () => {
+    const { banishOptions, bestCard } = await import("../src/engine/rules");
+    for (let i = 0; i < 50; i++) {
+      const b = banishOptions(4, 2);
+      expect(b).toHaveLength(2);
+      expect(b).not.toContain(2);
+    }
+    const cards = [{ front: "Diffusion", back: "high to low" }, { front: "Osmosis", back: "water across a membrane" }, { front: "Active transport", back: "uses ATP" }];
+    expect(bestCard(cards, "Which process moves water across a partially permeable membrane?", "")?.front).toBe("Osmosis");
+    expect(bestCard(cards, "What does active transport need?", "")?.front).toBe("Active transport");
+    expect(bestCard([{ front: "pH", back: "acidity scale" }, { front: "Énergie", back: "capacité" }], "What happens when pH drops?", "")?.front).toBe("pH");
+    expect(bestCard([], "x", "")).toBeNull();
+  });
+});
