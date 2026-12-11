@@ -31,6 +31,21 @@ npm run ai:check                 # one quest + one hint per configured AI provid
 
 Open http://localhost:5173, press **Play as a guest**, then **Try the Cell Biology demo** for the quickest tour.
 
+### On Windows
+
+No Docker or WSL is needed. It runs natively on Windows 10/11.
+
+1. Install **Node.js 22 LTS or newer** from https://nodejs.org (the default installer options are fine), and **Git** from https://git-scm.com.
+2. In PowerShell:
+   ```powershell
+   git clone https://github.com/Astitva183/studyquest.git
+   cd studyquest
+   npm install
+   Copy-Item .env.example server\.env   # optional: add AI keys
+   npm run dev
+   ```
+3. Open http://localhost:5173. If Windows Firewall asks about Node.js, "Private networks" is enough.
+
 - **Database:** embedded Postgres (PGlite) in `server/.data/` by default. To use a real Postgres instead,
   `docker compose up -d` and set `DATABASE_URL=postgres://studyquest:studyquest@localhost:5432/studyquest`.
 - **AI:** any of `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`. With none, demo mode serves a built-in Cell Biology quest
